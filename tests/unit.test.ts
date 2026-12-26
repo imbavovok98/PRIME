@@ -1,0 +1,218 @@
+import "fake-indexeddb/auto";
+import { describe, it, expect } from "vitest";
+import Dexie from "dexie";
+import {
+  profileSchema,
+  stamp,
+  day,
+  shift,
+  parse,
+  csv,
+  database,
+  commit,
+  read,
+  db,
+  id,
+} from "../src/model";
+import {
+  initial,
+  totals,
+  recipe,
+  baseFoods,
+  energy,
+  schedule,
+  mark,
+  overlaps,
+  readiness,
+  advice,
+} from "../src/engine";
+import {
+  plan,
+  start,
+  suggestion,
+  available,
+  remaining,
+  pause,
+} from "../src/training";
+const profile = profileSchema.parse({
+  age: 40,
+  sex: "m",
+  height: 180,
+  weight: 80,
+  target: 78,
+  activity: 1.4,
+  deficit: 10,
+  cal: 0,
+  water: 2000,
+  protein: 100,
+  coffee: 2,
+  cutoff: "15:00",
+  sleep: 8,
+  wake: "07:00",
+  start: "09:00",
+  lunch: "12:00",
+  end: "18:00",
+  bed: "22:00",
+  work: [0, 1, 2, 3, 4],
+  shortDay: 4,
+  shortEnd: "14:00",
+  gear: ["Гантели"],
+  plate: 0,
+  office: true,
+  noFloor: true,
+});
+const fresh = () => initial(profile, "dark");
+describe("nutrition", () => {
+  it("uses Mifflin, maintenance, adjusted target and override warning", () => {
+    expect(energy(profile)).toEqual({
+      maintenance: 2422,
+      target: 2180,
+      warning: false,
+    });
+    expect(energy({ ...profile, sex: "f", cal: 900 })).toEqual({
+      maintenance: 2190,
+      target: 900,
+      warning: true,
+    });
+  });
+  it("scales macros by portion and divides by actual yield", () => {
+    const a = [
+      { ...baseFoods[0], grams: 150 },
+      { ...baseFoods[1], grams: 100 },
+    ];
+    expect(totals(a).kcal).toBe(167);
+    expect(recipe(a, 200, "Mix").kcal).toBe(83.5);
+    expect(totals(a).protein).toBeCloseTo(1.48);
+  });
+});
+describe("calendar and history", () => {
+  it("uses local calendar dates across DST and leap days", () => {
+    expect(shift("2024-02-28", 1)).toBe("2024-02-29");
+    expect(shift("2026-03-29", 1)).toBe("2026-03-30");
+    expect(shift("2026-01-01", -1)).toBe("2025-12-31");
+  });
+  it("builds work, short and rest days with no overlaps or late activity", () => {
+    const s = fresh();
+    for (let i = 0; i < 7; i++) {
+      const all = schedule(s, shift("2025-01-06", i));
+      expect(all.some((a) => all.some((b) => overlaps(a, b)))).toBe(false);
+      expect(all.some((e) => e.kind === "Работа")).toBe(i < 5);
+      expect(
+        all
+          .filter((e) => ["Прогулка", "Тренировка"].includes(e.kind))
+          .every(
+            (e) =>
+              e.start >= profile.lunch &&
+              e.end <= (i === 4 ? profile.shortEnd : profile.end),
+          ),
+      ).toBe(true);
+    }
+  });
+  it("preserves one mark per occurrence", () => {
+    const s = fresh(),
+      e = schedule(s, day())[0];
+    mark(s, e, day(), "done");
+    mark(s, e, day(), "move");
+    expect(s.marks).toHaveLength(1);
+    expect(schedule(s, day()).some((x) => x.id === e.id)).toBe(false);
+  });
+});
+describe("training", () => {
+  it("respects equipment and floor constraints", () => {
+    expect(
+      available(fresh()).some(
+        (e) =>
+          ["Турник", "Брусья", "Блин"].includes(e.gear) ||
+          e.name.startsWith("Планка"),
+      ),
+    ).toBe(false);
+  });
+  it("increases only after a complete easy session on an earlier day", () => {
+    const s = fresh(),
+      e = available(s).find((x) => x.gear === "Гантели")!,
+      w = start(s, [e], true);
+    w.difficulty = 2;
+    w.finished = Date.now();
+    w.blocks[0].sets.forEach((t) =>
+      Object.assign(t, { done: true, reps: 12, kg: 10 }),
+    );
+    s.sessions.push(w);
+    expect(suggestion(s, e).result.sets[0].kg).toBe(10);
+    w.date = shift(day(), -1);
+    expect(suggestion(s, e).result.sets[0].kg).toBe(10.5);
+    expect(suggestion(s, e, false).result.sets[0].kg).toBe(10);
+    w.blocks[0].sets[0].done = false;
+    expect(suggestion(s, e).result.sets.length).toBe(1);
+  });
+  it("reduces for sleep debt and switches to recovery for symptoms", () => {
+    const s = fresh();
+    s.logs.push({
+      ...stamp(),
+      kind: "Сон",
+      amount: 6,
+      time: "07:10",
+      date: day(),
+    });
+    expect(readiness(s).rank).toBe(1);
+    s.recovery.push({
+      ...stamp(),
+      date: day(),
+      quality: 3,
+      energy: 3,
+      mood: 3,
+      stress: 2,
+      soreness: 1,
+      alarm: true,
+    });
+    expect(readiness(s).rank).toBe(2);
+    expect(advice(s)[0]).toContain("Прекратите");
+  });
+  it("pauses the deadline, clamps negative time and resumes", () => {
+    const s = fresh(),
+      w = start(s, plan(s), true);
+    w.until = Date.now() + 5000;
+    pause(w);
+    expect(remaining(w, Date.now() + 12000)).toBeGreaterThan(4000);
+    pause(w);
+    expect(remaining(w, Date.now() + 12000)).toBe(0);
+  });
+});
+describe("persistence", () => {
+  it("rejects invalid versions, duplicate IDs and invalid nested fields", () => {
+    const s = fresh();
+    expect(() => parse({ ...s, version: 3 })).toThrow();
+    expect(() => parse({ ...s, logs: [...s.logs, ...s.logs] })).toThrow();
+    s.profile.values.height = -1;
+    expect(() => parse(s)).toThrow();
+  });
+  it("guards formula fields and quotes in CSV", () => {
+    const s = fresh();
+    s.habits[0].name = '=SUM("42")';
+    s.checks.push({ ...stamp(), date: day(), habit: s.habits[0].id });
+    expect(csv(s)).toContain(`"'=SUM(""42"")"`);
+  });
+  it("migrates a real version-one object store without losing history", async () => {
+    const name = "prime-test-" + id(),
+      old = new Dexie(name);
+    old.version(1).stores({ journal: "id" });
+    const data = JSON.parse(JSON.stringify(fresh()));
+    data.version = 1;
+    delete data.settings.stars;
+    await old.table("journal").put({ id: "local", data });
+    old.close();
+    const next = database(name),
+      row = await next.table("journal").get("local");
+    expect(parse(row.data).settings.stars).toEqual([]);
+    expect(row.data.logs).toEqual(data.logs);
+    await next.delete();
+  });
+  it("blocks stale writes and clears local state", async () => {
+    const s = fresh();
+    await commit(null, s);
+    expect(await read()).toEqual(s);
+    await expect(commit(null, fresh())).rejects.toThrow("другой вкладке");
+    await commit(s, null);
+    expect(await read()).toBeNull();
+    await db.delete();
+  });
+});
