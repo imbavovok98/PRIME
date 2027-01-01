@@ -351,8 +351,8 @@ test("Замеры одним сохранением и исправление �
   await expect(p.getByLabel("Талия, см",{exact:true})).toHaveValue("92.5");
   await set(p,"Талия, см","93");
   await btn(p,"Сохранить замеры").click();
-  await expect(p.locator(".line").filter({hasText:"Талия"})).toHaveCount(1);
-  await expect(p.locator(".line").filter({hasText:"Талия"})).toContainText("93 см");
+  await expect(p.locator("section").filter({has:p.getByRole("heading",{name:"Журнал",exact:true})}).locator(".line").filter({hasText:"Талия"})).toHaveCount(1);
+  await expect(p.locator("section").filter({has:p.getByRole("heading",{name:"Журнал",exact:true})}).locator(".line").filter({hasText:"Талия"})).toContainText("93 см");
 });
 
 test("Вне плана · итог на главной, повтор только после подтверждения",async({page:p})=>{
@@ -389,9 +389,11 @@ test("Поиск движения, цель и рекорды", async({page:p})=
   await tab(p,"Прогресс");
   await expect(p.getByLabel("Упражнение для рекордов")).toContainText("Боковая планка слева");
 });
+test.describe("Получение данных продукта",()=>{
+test.use({serviceWorkers:"block"});
 test("Штрихкод с тестовым ответом и изменение порции",async({page:p})=>{
   await setup(p);
-  await p.route("https://world.openfoodfacts.org/**",r=>r.fulfill({json:{product:{product_name_ru:"Пример йогурта",nutriments:{"energy-kcal_100g":80,proteins_100g:4,fat_100g:4,carbohydrates_100g:7}}}}));
+  await p.context().route("**/api/v2/product/12345678.json*",r=>r.fulfill({headers:{"access-control-allow-origin":"*"},json:{product:{product_name_ru:"Пример йогурта",nutriments:{"energy-kcal_100g":80,proteins_100g:4,fat_100g:4,carbohydrates_100g:7}}}}));
   await tab(p,"Питание");
   await btn(p,"Добавить приём").click();
   await p.getByText("Штрихкод продукта",{exact:true}).click();
@@ -400,7 +402,9 @@ test("Штрихкод с тестовым ответом и изменение 
   await btn(p,"Добавить 100 г").click();
   await set(p,"Масса, г","150");
   await btn(p,"Сохранить приём").click();
+  await expect(p.locator(".entry")).toContainText("Пример йогурта");
   await expect(p.locator(".entry")).toContainText("120");
+});
 });
 
 test("Расширенный каталог добавляет упражнение в план вручную",async({page:p})=>{
