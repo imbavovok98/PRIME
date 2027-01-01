@@ -415,7 +415,8 @@ test("Расширенный каталог добавляет упражнен�
   await btn(p,"В план · Тяга верхнего блока").click();
   await expect(btn(p,"Убрать Тяга верхнего блока")).toBeVisible();
   await btn(p,"Начать тренировку").click();
+  await expect(btn(p,"Подход 1")).toBeVisible();
   await p.reload();
   await tab(p,"Тренировки");
-  await expect(btn(p,"Начать тренировку")).toHaveCount(0);
+  await expect(btn(p,"Подход 1")).toBeVisible();
 });
