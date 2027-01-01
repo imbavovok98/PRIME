@@ -25,7 +25,7 @@ async function call<T>(action:string,body:unknown,token=""):Promise<T>{
   return r.json();
 }
 
-export function Club(){
+export function Club({showToday}:{showToday:boolean}){
   const {s}=useApp();
   const [user,setUser]=useState(login),[members,setMembers]=useState<Member[]>([]),
     [visible,show]=useState(false),[busy,wait]=useState(false),[error,fail]=useState(""),
@@ -81,7 +81,7 @@ export function Club(){
     try{await job()}catch(e){fail(e instanceof Error&&/[а-я]/i.test(e.message)?e.message:"Нет связи с сервером клуба. Попробуйте ещё раз.")}finally{wait(false)}
   }
   return <>
-    <Quick shared={!!user}/>
+    <Quick shared={!!user} showToday={showToday} confirmed={mine?.rows} status={status}/>
     <button className="clubLink" onClick={()=>show(true)} aria-label="Клуб">
       <Trophy/> Клуб <span>{mine?"№ "+place(mine.points)+" · "+mine.points+" очк.":"Соревнование недели"}</span><ChevronRight/>
     </button>
@@ -116,8 +116,8 @@ export function Club(){
         {!feed.length&&<p>Здесь появятся первые отмеченные подходы.</p>}
         {feed.map((r,i)=><div className="notice" key={i}>
           <b>{r.nick} · {r.date===today?"Сегодня":showDate(r.date)} · {new Date(r.at).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})}</b>
-          <small>{r.quick?"Отдельное упражнение":r.complete?"План выполнен":"Часть тренировки"}</small>
-          {r.blocks.map((b,j)=><div key={j}>{b.name} · {b.reps.join(" + ")} {activities.find(a=>a.name===b.name)?.unit}</div>)}
+          <small>{r.quick?"Вне плана":r.complete?"План выполнен":"Часть тренировки"}</small>
+          {r.blocks.map((b,j)=><div key={j}>{b.name} · {r.quick&&b.reps.length>1 ? b.reps.length+" × "+b.reps[0]+" = "+b.reps.reduce((a,n)=>a+n,0) : b.reps.join(" + ")} {activities.find(a=>a.name===b.name)?.unit}</div>)}
         </div>)}
         <button disabled={busy} onClick={()=>act(async()=>{
           if(!confirm("Удалить свои результаты из клуба и выйти?"))return;

@@ -311,6 +311,8 @@ test("Клуб • обмен между двумя телефонами и вы
     await btn(a,"Отметить упражнение").click();
     await set(a,"За подход, повт.","17");
     await btn(a,"Выполнено · 17 повт.").click();
+    await expect(a.locator(".extras")).toContainText("В клубе");
+    await expect(b.locator("dialog .notice")).toContainText("Вне плана",{timeout:12000});
     await expect(b.locator("dialog .notice")).toContainText("Отжимания · 17",{timeout:12000});
     await btn(a,"Клуб").click();
     for(const [sender,viewer,nick] of [[a,b,"Альфа"],[b,a,"Бета"]] as const){
@@ -340,4 +342,27 @@ test("Замеры одним сохранением и исправление �
   await btn(p,"Сохранить замеры").click();
   await expect(p.locator(".line").filter({hasText:"Талия"})).toHaveCount(1);
   await expect(p.locator(".line").filter({hasText:"Талия"})).toContainText("93 см");
+});
+
+test("Вне плана · итог на главной, повтор только после подтверждения",async({page:p})=>{
+  await setup(p);
+  await btn(p,"Отметить упражнение").click();
+  await set(p,"Подходов","3");
+  await set(p,"За подход, повт.","15");
+  await btn(p,"Выполнено · 45 повт.").click();
+  const list=p.locator(".extras");
+  await expect(list).toContainText("3 × 15 = 45 повт.");
+  await expect(list).toContainText("Только у тебя");
+  await p.reload();
+  await expect(list).toContainText("Отжимания");
+  for(const width of [360,390,768,1024,1440]){
+    await p.setViewportSize({width,height:800});
+    expect(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+  }
+  await btn(p,"Повторить").click();
+  await expect(btn(p,"Выполнено · 45 повт.")).toBeVisible();
+  await btn(p,"Закрыть").click();
+  await expect(list.locator(".line")).toHaveCount(1);
+  await tab(p,"Тренировки");
+  await expect(btn(p,"Начать тренировку")).toBeVisible();
 });

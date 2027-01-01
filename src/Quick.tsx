@@ -1,18 +1,45 @@
+import type {Member} from "./score";
 import {useState} from "react";
 import {Plus} from "lucide-react";
 import {activities} from "./library";
 import {day,stamp,showDate} from "./model";
 import {useApp,Modal} from "./ui";
 
-export function Quick({shared}:{shared:boolean}){
+export function Quick({shared,showToday,confirmed,status}:{
+  shared:boolean;showToday:boolean;confirmed?:Member["rows"];status:string;
+}){
   const {s,save}=useApp();
   const [visible,show]=useState(false),[busy,wait]=useState(false);
   const [name,pick]=useState(s.quick?.at(-1)?.name??"Отжимания");
   const item=activities.find(a=>a.name===name)??activities[0];
   const [amount,change]=useState(String(item.reps)),[count,sets]=useState("1");
   const history=[...(s.quick??[])].reverse();
+  const [all,expand]=useState(false);
+  const today=day();
+  const recent=history.filter(q=>q.date===today);
+  function delivery(q:typeof history[number]){
+    if(!shared)return "Только у тебя";
+    if(confirmed?.some(r=>r.quick&&r.at===q.updated&&r.date===q.date&&
+        r.blocks.some(b=>b.name===q.name&&b.reps.length===q.count&&b.reps.every(n=>n===q.reps))))return "В клубе";
+    if(status.startsWith("Срок"))return "Нужен вход в клуб";
+    return status.startsWith("Нет связи")?"Нет связи · сохранено на телефоне":"На телефоне · ждём подтверждения";
+  }
   return <>
-    <button aria-label="Отметить упражнение" className="clubLink" onClick={()=>show(true)}><Plus/>Отметить упражнение<span>Без тренировки</span></button>
+    <button aria-label="Отметить упражнение" className="clubLink" onClick={()=>show(true)}><Plus/>Отметить упражнение<span>Вне плана</span></button>
+    {showToday&&recent.length>0&&<section className="extras" aria-label="Сегодня вне плана">
+      <h3>Вне плана сегодня · {recent.length}</h3>
+      {(all?recent:recent.slice(0,3)).map(q=><div className="line" key={q.id}>
+        <div className="grow">
+          <b>{q.name}</b>
+          <div>{q.count>1&&<>{q.count} × {q.reps} = </>}{q.count*q.reps} {q.unit}</div>
+          <small>{new Date(q.updated).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · {delivery(q)}</small>
+        </div>
+        <button type="button" className="link" onClick={()=>{
+          pick(q.name);sets(String(q.count));change(String(q.reps));show(true);
+        }}>Повторить</button>
+      </div>)}
+      {recent.length>3&&<button aria-expanded={all} onClick={()=>expand(!all)}>{all?"Свернуть":"Все отметки за сегодня"}</button>}
+    </section>}
     {visible&&<Modal close={()=>show(false)}>
       <h2>Отметить упражнение</h2>
       <form className="stack" onSubmit={async e=>{

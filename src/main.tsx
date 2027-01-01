@@ -217,7 +217,7 @@ function App() {
             Добавить
           </button>
         </div>
-        <Club key={s.profile.id} />
+        <Club showToday={page==="Сегодня"} key={s.profile.id} />
         <Tracker key={s.profile.id} />
         <Component />
       </main>

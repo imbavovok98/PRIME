@@ -1129,3 +1129,8 @@ dialog .grow {min-width:0}
 .tracker summary {cursor:pointer;font-weight:700}
 .tracker .stack {margin-top:12px}
 .tracker input {max-width:100%;min-width:0}
+
+.extras {margin-bottom:var(--gap);padding:14px 16px}
+.extras h3 {color:var(--accent);margin:0 0 6px}
+.extras .grow {min-width:0;overflow-wrap:anywhere}
+.extras .link {flex-shrink:0}
