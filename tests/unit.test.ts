@@ -268,3 +268,14 @@ it("Каталог без дублей, единицы и перенос ста�
   expect(snapshot(restored)[0].blocks[0].unit).toBe("м");
   expect(restored.settings.activeDays).toBe(4);
 });
+
+import {manual} from "../src/training";
+it("Расширенный каталог доступен вручную и попадает в клуб",()=>{
+  const s=fresh();
+  const pick=manual.find(e=>e.name==="Тяга верхнего блока")!;
+  expect(plan(s)).not.toContain(pick);
+  const workout=start(s,[pick],false);
+  workout.blocks[0].sets[0].done=true;
+  s.sessions.push(workout);
+  expect(snapshot(s)[0].blocks[0].name).toBe(pick.name);
+});

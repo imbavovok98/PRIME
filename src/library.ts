@@ -288,7 +288,7 @@ const groups: [string,string,string][] = [
   ]
 ];
 export const activities = [
-  ...classic.map(a=>({...a,category:"gear" in a?a.gear:"Базовые"})),
+  ...classic.map(a=>({...a,category:"gear" in a?String(a.gear):"Базовые"})),
   ...groups.flatMap(([category,unit,names])=>names.split("|").map(name=>({
     name,category,unit,reps:unit==="сек"?30:unit==="м"?100:10,
   }))),

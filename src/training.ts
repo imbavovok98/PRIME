@@ -7,10 +7,15 @@ import {
   shift,
 } from "./model";
 import { readiness } from "./engine";
-import { library } from "./library";
+import { activities,library } from "./library";
 export { library };
 export type Exercise = (typeof library)[number];
-export const exercise = (name: string) => library.find((e) => e.name === name);
+export const manual:Exercise[]=activities.filter(a=>!library.some(e=>e.name===a.name)).map(a=>({
+  name:a.name,gear:a.category,muscle:"Ручной выбор",level:0,count:1,reps:a.reps,rest:60,unit:a.unit,
+  form:"Техника для этого упражнения не описана. Укажи свой объём и проверь инвентарь до начала.",
+  error:"Автоматический подбор нагрузки для этого упражнения отключён.",
+}));
+export const exercise = (name: string) => library.find((e) => e.name === name)??manual.find(e=>e.name===name);
 export function available(s: State) {
   const p = s.profile.values;
   return library.filter(
@@ -99,6 +104,7 @@ export function suggestion(s: State, e: Exercise, adapt = true) {
       }
     }
   }
+  if(e.level===0&&r.rank===0)reason="Ручной выбор · проверь объём перед выполнением";
   const result: Block = {
     name: e.name,
     rest: e.rest,

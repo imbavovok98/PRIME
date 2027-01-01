@@ -1,5 +1,5 @@
 import { day, shift, weekday, type State } from "./model";
-import { library, activities, validActivity } from "./library";
+import { activities, validActivity } from "./library";
 
 export type Member = {nick:string; rows: ReturnType<typeof snapshot>};
 export const monday = (today:string) => shift(today,-weekday(today));
@@ -12,7 +12,7 @@ export function snapshot(s:State, today=day()){
   const planned=s.sessions.filter(w=>w.date>=start&&w.date<=today).flatMap(w=>{
     const blocks=w.blocks.flatMap(b=>{
       const reps=b.sets.filter(t=>t.done).map(t=>t.reps);
-      return reps.length && library.some(e=>e.name===b.name)?[{name:b.name,reps}]:[];
+      return reps.length && activities.some(e=>e.name===b.name)?[{name:b.name,reps}]:[];
     });
     const at=Math.max(...w.blocks.flatMap(b=>b.sets.filter(t=>t.done).map(t=>t.updated)));
     const complete=!!w.finished && blocks.length===w.blocks.length &&

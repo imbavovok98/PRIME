@@ -1,3 +1,4 @@
+import {normalize} from "./library";
 import { useState } from "react";
 import {
   Dumbbell,
@@ -14,6 +15,7 @@ import {
 import { type Session, showDate, fmt, stamp, now } from "./model";
 import { readiness, schedule, mark, warning } from "./engine";
 import {
+  manual,
   type Exercise,
   exercise,
   available,
@@ -34,7 +36,7 @@ function Info({ e, choose }: { e: Exercise; choose?: (e: Exercise) => void }) {
       <h2>{e.name}</h2>
       <p>
         {e.gear} · {e.muscle} ·{" "}
-        {["", "Начальный", "Средний", "Сложный"][e.level]}
+        {["Вручную", "Начальный", "Средний", "Сложный"][e.level]}
       </p>
       <b>
         {b.sets.length} × {b.sets[0].reps} {e.unit} · {fmt(b.sets[0].kg)} кг ·
@@ -378,6 +380,10 @@ export function Workouts() {
       ? [exercise("Круги кистями")!, exercise("Повороты корпуса")!]
       : plan(s));
   const all = available(s);
+  const [term,search]=useState("");
+  const extra=manual.filter(a=>!list.includes(a)&&normalize(a.name+" "+a.gear).includes(normalize(term)));
+  const [extraName,selectExtra]=useState("");
+  const chosen=extra.find(a=>a.name===extraName)??extra[0];
   if (w) return <Active w={w} />;
   function add(e: Exercise) {
     if (!list.includes(e)) edit([...list, e]);
@@ -453,6 +459,15 @@ export function Workouts() {
               </div>
             );
           })}
+          <details className="compare">
+            <summary>Добавить из расширенного каталога</summary>
+            <p>Для ручного выбора доступны и упражнения вне профиля. Проверь свой инвентарь. В автоплан они не попадают.</p>
+            <input type="search" aria-label="Поиск для плана" value={term} onChange={e=>search(e.target.value)} placeholder="Название или группа"/>
+            {chosen?<><select aria-label="Упражнение для плана" value={chosen.name} onChange={e=>selectExtra(e.target.value)}>
+              {extra.map(a=><option key={a.name}>{a.name}</option>)}
+            </select>
+            <button disabled={list.length>=50} onClick={()=>{add(chosen);search("");selectExtra("")}}>В план · {chosen.name}</button></>:<small>Нет совпадений среди доступных упражнений.</small>}
+          </details>
           {custom && (
             <button onClick={() => edit(undefined)}>Вернуть план</button>
           )}
