@@ -216,3 +216,11 @@ describe("persistence", () => {
     await db.delete();
   });
 });
+
+import { ranking, monday } from "../src/score";
+import { test as checkClub, expect as verifyClub } from "vitest";
+checkClub("Зачёт по дням, граница года и лимит",()=>{
+  verifyClub(monday("2027-01-01")).toBe("2026-12-28");
+  const rows=["2026-12-27","2026-12-28","2026-12-28","2026-12-29","2026-12-30","2026-12-31"].map(date=>({date,at:1,complete:true,blocks:[]}));
+  verifyClub(ranking([{nick:"a",rows},{nick:"b",rows:rows.slice(0,3)},{nick:"c",rows:[{...rows[2],complete:false}]}],"2027-01-01").map(m=>m.points)).toEqual([30,10,0]);
+});

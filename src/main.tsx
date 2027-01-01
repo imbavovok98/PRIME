@@ -1,3 +1,4 @@
+import { Club, unlink } from "./Club";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -92,6 +93,7 @@ function App() {
   }
   async function replace(value: State | null) {
     if (!(await write(value))) return false;
+    unlink();
     go("Сегодня");
     return true;
   }
@@ -212,6 +214,7 @@ function App() {
             Добавить
           </button>
         </div>
+        <Club key={s.profile.id} />
         <Component />
       </main>
       {modal && <Modal close={close}>{modal}</Modal>}

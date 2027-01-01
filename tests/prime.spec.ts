@@ -291,3 +291,32 @@ test("layout on five widths across every section", async ({ page: p }) => {
     }
   }
 });
+
+test("Клуб • обмен между двумя телефонами и выход",async({page:a,browser})=>{
+  const b=await browser.newPage({viewport:{width:360,height:800},timezoneId:"Europe/Berlin"});
+  try {
+    await setup(a);
+    await setup(b);
+    await btn(a,"Клуб").click();
+    await set(a,"Имя в клубе","Альфа");
+    await btn(a,"Создать клуб и делиться").click();
+    await a.locator("summary").filter({hasText:"Пригласить товарища"}).click();
+    const code=await a.locator("dialog code").innerText();
+    await btn(b,"Клуб").click();
+    await set(b,"Имя в клубе","Бета");
+    await set(b,"Код приглашения",code);
+    await btn(b,"Вступить и делиться").click();
+    await expect(b.locator("dialog")).toContainText("Альфа");
+    for(const [sender,viewer,nick] of [[a,b,"Альфа"],[b,a,"Бета"]] as const){
+      await btn(sender,"Закрыть").click();
+      await tab(sender,"Тренировки");
+      await btn(sender,"Начать тренировку").click();
+      await btn(sender,"Подход 1").click();
+      await expect(viewer.locator("dialog .notice").filter({hasText:nick})).toBeVisible({timeout:12000});
+      await btn(sender,"Клуб").click();
+    }
+    b.once("dialog",d=>d.accept());
+    await btn(b,"Выйти из клуба").click();
+    await expect(a.locator("dialog")).not.toContainText("Бета",{timeout:12000});
+  }finally{await b.close()}
+});

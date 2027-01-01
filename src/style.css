@@ -1106,3 +1106,15 @@ details[open] summary {
     transition: none !important;
   }
 }
+
+.clubLink {
+  width:100%;
+  margin-bottom:var(--gap);
+  color:var(--accent);
+  background:var(--panel);
+  border:1px solid var(--border);
+}
+.clubLink span { flex:1; text-align:right; color:var(--soft); font-size:12px }
+dialog :is(code,.grow,.notice) { overflow-wrap:anywhere }
+dialog summary { cursor:pointer; color:var(--accent) }
+dialog code { display:block; margin:10px 0; user-select:all }

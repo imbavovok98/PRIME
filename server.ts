@@ -1,0 +1,97 @@
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { DatabaseSync } from "node:sqlite";
+import { randomBytes, createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { extname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { z } from "zod";
+import { library } from "./src/library.ts";
+
+const secret = () => randomBytes(24).toString("hex");
+const hash = (value:string) => createHash("sha256").update(value).digest("hex");
+const entry = z.strictObject({
+  date:z.iso.date(), at:z.int().positive(), complete:z.boolean(),
+  blocks:z.array(z.strictObject({
+    name:z.string().refine(n=>library.some(e=>e.name===n)),
+    reps:z.array(z.int().min(1).max(9999)).min(1).max(12),
+  })).min(1).max(50),
+});
+const join = z.strictObject({
+  nick:z.string().trim().regex(/^[\p{L}\d _.-]{1,22}$/u),
+  code:z.string().regex(/^[a-f0-9]{24}$/).optional(),
+});
+const sync = z.strictObject({rows:z.array(entry).max(70), version:z.int().positive()});
+
+export function club(file:string) {
+  const db=new DatabaseSync(file);
+  db.exec("CREATE TABLE IF NOT EXISTS members(token TEXT PRIMARY KEY, room TEXT, nick TEXT, data TEXT DEFAULT '[]', version INTEGER DEFAULT 0, seen INTEGER, UNIQUE(room,nick)); CREATE INDEX IF NOT EXISTS rooms ON members(room)");
+  const prune=()=>db.prepare("DELETE FROM members WHERE seen < ?").run(Date.now()-30*86400000);
+  prune();
+  const cleanup=setInterval(prune,3600000);
+  cleanup.unref();
+  let requests=0, minute=0;
+  async function api(req:IncomingMessage,res:ServerResponse) {
+    const reply=(status:number,data:unknown={})=>{
+      res.writeHead(status,{"Content-Type":"application/json","Cache-Control":"no-store"}).end(JSON.stringify(data));
+    };
+    if(req.method!=="POST"||req.headers["content-type"]!=="application/json")return reply(400);
+    const now=Date.now();
+    if(minute!==Math.floor(now/60000)){minute=Math.floor(now/60000);requests=0}
+    if(++requests>1200)return reply(429);
+    try {
+      let raw="";
+      req.setEncoding("utf8");
+      for await(const part of req){
+        raw+=part;
+        if(raw.length>160000)return reply(413);
+      }
+      const body=JSON.parse(raw);
+      if(req.url==="/club/join"){
+        const {nick,code}=join.parse(body);
+        const room=code??secret().slice(0,24);
+        const users=db.prepare("SELECT nick FROM members WHERE room=?").all(room);
+        if(code&&!users.length)return reply(404);
+        if(users.length>=16||users.some(u=>String(u.nick).toLowerCase()===nick.toLowerCase()))return reply(409);
+        const token=secret();
+        db.prepare("INSERT INTO members(token,room,nick,seen) VALUES(?,?,?,?)").run(hash(token),room,nick,now);
+        return reply(200,{token,code:room,nick});
+      }
+      const key=hash(req.headers.authorization??"");
+      const user=db.prepare("SELECT room FROM members WHERE token=?").get(key);
+      if(!user)return reply(401);
+      if(req.url==="/club/leave"){
+        db.prepare("DELETE FROM members WHERE token=?").run(key);
+        return reply(200);
+      }
+      if(req.url!=="/club/sync")return reply(404);
+      if(body!==null){
+        const {rows,version}=sync.parse(body);
+        if(rows.some(r=>Math.abs(Date.parse(r.date+"T12:00Z")-now)>8*86400000 ||
+          Math.abs(r.at-Date.parse(r.date+"T12:00Z"))>86400000 || r.at>now+300000))return reply(400);
+        db.prepare("UPDATE members SET data=?,version=?,seen=? WHERE token=? AND version<?")
+          .run(JSON.stringify(rows),version,now,key,version);
+      }
+      const members=db.prepare("SELECT nick,data FROM members WHERE room=?").all(user.room);
+      reply(200,members.map(m=>({nick:m.nick,rows:JSON.parse(String(m.data))})));
+    } catch { reply(400) }
+  }
+  return {api,close(){clearInterval(cleanup);db.close()}};
+}
+
+if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+  const service=club(process.env.CLUB_DB||"prime-club.sqlite");
+  const types:Record<string,string>={".html":"text/html",".css":"text/css",".js":"application/javascript",".webmanifest":"application/manifest+json",".woff2":"font/woff2",".svg":"image/svg+xml",".png":"image/png",".webp":"image/webp"};
+  createServer(async(req,res)=>{
+    const path=req.url?.split("?")[0]??"";
+    if(path.startsWith("/club/"))return service.api(req,res);
+    const file=path==="/"?"index.html":path.slice(1);
+    const mime=types[extname(file)];
+    if(!mime||!/^\/(?:assets\/)?[\w.-]*$/.test(path)||file.includes("..")){
+      res.writeHead(404).end();return;
+    }
+    try{
+      const data=await readFile("dist/"+file);
+      res.writeHead(200,{"Content-Type":mime,"Cache-Control":"no-cache","X-Content-Type-Options":"nosniff"}).end(data);
+    }catch{res.writeHead(404).end()}
+  }).listen(Number(process.env.PORT||4190),process.env.HOST||"127.0.0.1");
+}
