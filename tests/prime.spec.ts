@@ -326,3 +326,18 @@ test("Клуб • обмен между двумя телефонами и вы
     await expect(a.locator("dialog")).not.toContainText("Бета",{timeout:12000});
   }finally{await b.close()}
 });
+
+test("Замеры одним сохранением и исправление без дубля",async({page:p})=>{
+  await setup(p);
+  await tab(p,"Прогресс");
+  await btn(p,"Замер").click();
+  await set(p,"Талия, см","92.5");
+  await set(p,"Шея, см","40");
+  await btn(p,"Сохранить замеры").click();
+  await btn(p,"Замер").click();
+  await expect(p.getByLabel("Талия, см",{exact:true})).toHaveValue("92.5");
+  await set(p,"Талия, см","93");
+  await btn(p,"Сохранить замеры").click();
+  await expect(p.locator(".line").filter({hasText:"Талия"})).toHaveCount(1);
+  await expect(p.locator(".line").filter({hasText:"Талия"})).toContainText("93 см");
+});

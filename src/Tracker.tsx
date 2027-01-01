@@ -33,11 +33,12 @@ export function Tracker(){
     try{
       const device=await radio.requestDevice({filters:[{services:["heart_rate"]}]});
       if(token!==generation.current)return;
-      let sensor:Sensor|undefined,timer=0;
+      let timer=0;
+      const link:{sensor?:Sensor}={};
       const lost=()=>stop("Соединение прервано");
       const update=()=>{
-        if(!sensor?.value||token!==generation.current)return;
-        const amount=bpm(sensor.value);
+        if(!link.sensor?.value||token!==generation.current)return;
+        const amount=bpm(link.sensor.value);
         window.clearTimeout(timer);
         set(amount?{amount,date:day(),time:now()}:null);
         message(amount?"Пульс сейчас":"Нет сигнала");
@@ -45,7 +46,7 @@ export function Tracker(){
       };
       release.current=()=>{
         window.clearTimeout(timer);
-        sensor?.removeEventListener("characteristicvaluechanged",update);
+        link.sensor?.removeEventListener("characteristicvaluechanged",update);
         device.removeEventListener("gattserverdisconnected",lost);
         device.gatt.disconnect();
       };
@@ -54,7 +55,7 @@ export function Tracker(){
       const server=await device.gatt.connect();
       if(token!==generation.current){device.gatt.disconnect();return}
       const service=await server.getPrimaryService("heart_rate");
-      sensor=await service.getCharacteristic("heart_rate_measurement");
+      const sensor=link.sensor=await service.getCharacteristic("heart_rate_measurement");
       if(token!==generation.current)return;
       sensor.addEventListener("characteristicvaluechanged",update);
       message("Ждём сигнал браслета");
