@@ -402,3 +402,16 @@ test("Штрихкод с тестовым ответом и изменение 
   await btn(p,"Сохранить приём").click();
   await expect(p.locator(".entry")).toContainText("120");
 });
+
+test("Расширенный каталог добавляет упражнение в план вручную",async({page:p})=>{
+  await setup(p);
+  await tab(p,"Тренировки");
+  await p.getByText("Добавить из расширенного каталога",{exact:true}).click();
+  await set(p,"Поиск для плана","Тяга верхнего блока");
+  await btn(p,"В план · Тяга верхнего блока").click();
+  await expect(btn(p,"Убрать Тяга верхнего блока")).toBeVisible();
+  await btn(p,"Начать тренировку").click();
+  await p.reload();
+  await tab(p,"Тренировки");
+  await expect(btn(p,"Начать тренировку")).toHaveCount(0);
+});
