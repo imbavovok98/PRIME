@@ -1,3 +1,4 @@
+import {catalog} from "./catalog";
 import {
   type State,
   type Profile,
@@ -289,7 +290,7 @@ export function advice(s: State) {
     lines.push("Отметьте сон и самочувствие, чтобы подобрать нагрузку.");
   return lines.length ? lines : ["Самочувствие учтено. " + r.title + "."];
 }
-export const baseFoods: Food[] = (
+export const baseFoods: Food[] = catalog((
   [
     ["Яблоко", 52, 0.26, 0.17, 13.81],
     ["Банан", 89, 1.09, 0.33, 22.84],
@@ -325,4 +326,4 @@ export const baseFoods: Food[] = (
   fat,
   carb,
   source: "≈ USDA SR Legacy",
-}));
+})));

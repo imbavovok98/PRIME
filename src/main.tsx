@@ -1,3 +1,5 @@
+import {Body} from "./Body";
+import {Tracker} from "./Tracker";
 import { Club, unlink } from "./Club";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -175,6 +177,7 @@ function App() {
                       "Приём пищи",
                       "Вода",
                       "Вес",
+                      "Замеры тела",
                       "Кофе",
                       "Сон",
                       "Самочувствие",
@@ -190,7 +193,7 @@ function App() {
                         k === "Тренировка"
                           ? go("Тренировки")
                           : open(
-                              k === "Приём пищи" ? (
+                              k === "Замеры тела" ? <Body /> : k === "Приём пищи" ? (
                                 <MealEditor />
                               ) : k === "Самочувствие" ? (
                                 <Recovery />
@@ -215,6 +218,7 @@ function App() {
           </button>
         </div>
         <Club key={s.profile.id} />
+        <Tracker key={s.profile.id} />
         <Component />
       </main>
       {modal && <Modal close={close}>{modal}</Modal>}

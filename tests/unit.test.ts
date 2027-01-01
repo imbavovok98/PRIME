@@ -224,3 +224,30 @@ checkClub("Зачёт по дням, граница года и лимит",()=>
   const rows=["2026-12-27","2026-12-28","2026-12-28","2026-12-29","2026-12-30","2026-12-31"].map(date=>({date,at:1,complete:true,blocks:[]}));
   verifyClub(ranking([{nick:"a",rows},{nick:"b",rows:rows.slice(0,3)},{nick:"c",rows:[{...rows[2],complete:false}]}],"2027-01-01").map(m=>m.points)).toEqual([30,10,0]);
 });
+
+import {snapshot} from "../src/score";
+import {bpm,applePulse} from "../src/pulse";
+it("Две отметки за день дают один балл и не отправляют замеры",()=>{
+  const s=fresh();
+  s.quick=[1,2].map(count=>({...stamp(),name:"Отжимания",date:day(),count,reps:15,unit:"повт."}));
+  s.logs.push({...stamp(),kind:"Пульс",amount:83,date:day(),time:"11:20"});
+  const rows=snapshot(parse(s));
+  expect(rows).toHaveLength(2);
+  expect(JSON.stringify(rows)).not.toContain("Пульс");
+  expect(ranking([{nick:"А",rows}])[0]).toMatchObject({points:1,days:1,sets:3});
+  expect(s.sessions).toHaveLength(0);
+  expect(csv(s)).toContain("Отжимания");
+});
+it("Уникальные продукты и готовые блюда",()=>{
+  expect(new Set(baseFoods.map(f=>f.name)).size).toBe(190);
+  expect(baseFoods.find(f=>f.name==="Сырники")?.kcal).toBe(216);
+});
+it("Пульс BLE и последний замер дня XML",async()=>{
+  const readBpm=(...bytes:number[])=>bpm(new DataView(Uint8Array.from(bytes).buffer));
+  expect(readBpm(0,84)).toBe(84);
+  expect(readBpm(1,111,0)).toBe(111);
+  expect(readBpm(1,10)).toBeNull();
+  expect(readBpm(4,70)).toBeNull();
+  const xml=new Blob(["12","09"].map(t=>'<Record type="HKQuantityTypeIdentifierHeartRate" startDate="2027-01-01 '+t+':00:00 +0300" value="81"/>'));
+  expect(await applePulse(xml,"2026-12-29","2027-01-01")).toEqual([{date:"2027-01-01",time:"12:00",amount:81}]);
+});

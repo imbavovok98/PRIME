@@ -5,14 +5,14 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
-import { library } from "./src/library.ts";
+import { activities } from "./src/library.ts";
 
 const secret = () => randomBytes(24).toString("hex");
 const hash = (value:string) => createHash("sha256").update(value).digest("hex");
 const entry = z.strictObject({
-  date:z.iso.date(), at:z.int().positive(), complete:z.boolean(),
+  date:z.iso.date(), at:z.int().positive(), complete:z.boolean(), quick:z.literal(true).optional(),
   blocks:z.array(z.strictObject({
-    name:z.string().refine(n=>library.some(e=>e.name===n)),
+    name:z.string().refine(n=>activities.some(e=>e.name===n)),
     reps:z.array(z.int().min(1).max(9999)).min(1).max(12),
   })).min(1).max(50),
 });
@@ -20,7 +20,7 @@ const join = z.strictObject({
   nick:z.string().trim().regex(/^[\p{L}\d _.-]{1,22}$/u),
   code:z.string().regex(/^[a-f0-9]{24}$/).optional(),
 });
-const sync = z.strictObject({rows:z.array(entry).max(70), version:z.int().positive()});
+const sync = z.strictObject({rows:z.array(entry).max(350), version:z.int().positive()});
 
 export function club(file:string) {
   const db=new DatabaseSync(file);

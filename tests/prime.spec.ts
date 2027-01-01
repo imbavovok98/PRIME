@@ -307,12 +307,18 @@ test("Клуб • обмен между двумя телефонами и вы
     await set(b,"Код приглашения",code);
     await btn(b,"Вступить и делиться").click();
     await expect(b.locator("dialog")).toContainText("Альфа");
+    await btn(a,"Закрыть").click();
+    await btn(a,"Отметить упражнение").click();
+    await set(a,"За подход, повт.","17");
+    await btn(a,"Выполнено · 17 повт.").click();
+    await expect(b.locator("dialog .notice")).toContainText("Отжимания · 17",{timeout:12000});
+    await btn(a,"Клуб").click();
     for(const [sender,viewer,nick] of [[a,b,"Альфа"],[b,a,"Бета"]] as const){
       await btn(sender,"Закрыть").click();
       await tab(sender,"Тренировки");
       await btn(sender,"Начать тренировку").click();
       await btn(sender,"Подход 1").click();
-      await expect(viewer.locator("dialog .notice").filter({hasText:nick})).toBeVisible({timeout:12000});
+      await expect(viewer.locator("dialog .notice").filter({hasText:nick}).filter({hasText:"Часть тренировки"})).toBeVisible({timeout:12000});
       await btn(sender,"Клуб").click();
     }
     b.once("dialog",d=>d.accept());

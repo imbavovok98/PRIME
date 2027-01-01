@@ -1118,3 +1118,14 @@ details[open] summary {
 dialog :is(code,.grow,.notice) { overflow-wrap:anywhere }
 dialog summary { cursor:pointer; color:var(--accent) }
 dialog code { display:block; margin:10px 0; user-select:all }
+
+.measure {display:grid;grid-template-columns:1fr 94px;align-items:center;gap:12px}
+.measure strong {color:var(--accent)}
+.measure small {display:block}
+.clubLink {flex-wrap:wrap;font-size:14px;gap:7px}
+.clubLink span {min-width:80px}
+dialog .grow {min-width:0}
+.tracker {margin-bottom:var(--gap);padding:12px 16px;border:1px solid var(--border);border-radius:16px;background:var(--panel)}
+.tracker summary {cursor:pointer;font-weight:700}
+.tracker .stack {margin-top:12px}
+.tracker input {max-width:100%;min-width:0}

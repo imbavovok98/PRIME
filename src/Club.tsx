@@ -2,7 +2,8 @@ import { useState,useEffect } from "react";
 import { Trophy, ChevronRight } from "lucide-react";
 import { Modal,useApp } from "./ui";
 import { day,showDate,shift,read } from "./model";
-import { exercise } from "./training";
+import { activities } from "./library";
+import { Quick } from "./Quick";
 import { ranking,monday,snapshot,type Member } from "./score";
 
 type Login={nick:string;code:string;token:string};
@@ -80,12 +81,13 @@ export function Club(){
     try{await job()}catch(e){fail(e instanceof Error&&/[а-я]/i.test(e.message)?e.message:"Нет связи с сервером клуба. Попробуйте ещё раз.")}finally{wait(false)}
   }
   return <>
+    <Quick shared={!!user}/>
     <button className="clubLink" onClick={()=>show(true)} aria-label="Клуб">
       <Trophy/> Клуб <span>{mine?"№ "+place(mine.points)+" · "+mine.points+" очк.":"Соревнование недели"}</span><ChevronRight/>
     </button>
     {visible&&<Modal close={()=>show(false)}>
       <h2>Клуб</h2>
-      <p>{showDate(start)} — {showDate(shift(start,6))} · За полностью выполненную и сохранённую тренировку даём 10 очков. Один раз в день, до 30 за неделю. При равенстве делим место.</p>
+      <p>{showDate(start)} — {showDate(shift(start,6))} · За день с подходами или отдельными упражнениями +1. За полностью выполненный и сохранённый план ещё +10 один раз в день, максимум трижды за неделю. При равенстве делим место.</p>
       {!user?<form className="stack" onSubmit={e=>{
         e.preventDefault();
         void act(async()=>{
@@ -107,14 +109,15 @@ export function Club(){
         {board.map(m=><div className="line" key={m.nick}>
           <b>#{place(m.points)}</b>
           <div className="grow">{m.nick}{user.nick===m.nick?" · ты":""}
-          <small>{m.rows.some(r=>r.date===today&&r.complete)?"План выполнен":m.rows.some(r=>r.date===today)?"Есть подходы":"Сегодня без отметок"}</small></div>
-          <b>{m.points} / 30</b>
+          <small>{m.rows.some(r=>r.date===today&&r.complete)?"План выполнен":m.rows.some(r=>r.date===today)?"Есть подходы":"Сегодня без отметок"}</small><small>За неделю · дней {m.days} · подходов {m.sets}</small></div>
+          <b>{m.points} / 37</b>
         </div>)}
         <h3>Лента недели</h3>
         {!feed.length&&<p>Здесь появятся первые отмеченные подходы.</p>}
         {feed.map((r,i)=><div className="notice" key={i}>
           <b>{r.nick} · {r.date===today?"Сегодня":showDate(r.date)} · {new Date(r.at).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})}</b>
-          {r.blocks.map((b,j)=><div key={j}>{b.name} · {b.reps.join(" + ")} {exercise(b.name)?.unit}</div>)}
+          <small>{r.quick?"Отдельное упражнение":r.complete?"План выполнен":"Часть тренировки"}</small>
+          {r.blocks.map((b,j)=><div key={j}>{b.name} · {b.reps.join(" + ")} {activities.find(a=>a.name===b.name)?.unit}</div>)}
         </div>)}
         <button disabled={busy} onClick={()=>act(async()=>{
           if(!confirm("Удалить свои результаты из клуба и выйти?"))return;

@@ -1,3 +1,4 @@
+import {categories} from "./catalog";
 import { useState } from "react";
 import {
   Star,
@@ -43,7 +44,9 @@ function Picker({ add }: { add: (p: Portion) => void }) {
   const { s, save } = useApp();
   const [q, query] = useState(""),
     [filter, select] = useState("Все");
-  const foods: Food[] = [...s.foods, ...baseFoods],
+  const [category,choose]=useState("");
+  const normalize=(v:string)=>v.toLowerCase().replaceAll("ё","е").replaceAll(",",".");
+  const foods: Food[] = [...s.foods, ...baseFoods.filter(f=>!s.foods.some(x=>x.name===f.name))],
     stars = s.settings.stars;
   const recent = [
     ...new Set(
@@ -57,7 +60,8 @@ function Picker({ add }: { add: (p: Portion) => void }) {
   ).filter(
     (f) =>
       (filter !== "Избранное" || stars.includes(f.name)) &&
-      f.name.toLowerCase().includes(q.trim().toLowerCase()),
+      (!category||categories.get(f.name)===category)&&
+      normalize(q.trim()).split(/\s+/).every(word=>normalize(f.name).includes(word)),
   );
   return (
     <div className="stack">
@@ -80,6 +84,12 @@ function Picker({ add }: { add: (p: Portion) => void }) {
           </button>
         ))}
       </div>
+      <select aria-label="Категория еды" value={category} onChange={e=>choose(e.target.value)}>
+        <option value="">Все категории · {foods.length}</option>
+        {[...new Set(categories.values())].map(c=><option key={c}>{c}</option>)}
+      </select>
+      <small>Значения «≈ по БЖУ» ориентировочные. Для точного учёта добавь свой рецепт или данные с упаковки.</small>
+      {!list.length&&<button type="button" onClick={()=>{choose("");query("");select("Все")}}>Ничего не найдено · сбросить фильтры</button>}
       <div className="scroll">
         {list.map((f) => (
           <div className="line" key={f.name}>

@@ -175,7 +175,7 @@ const log = daily
       "Талия",
       "Бёдра",
       "Грудь",
-      "Рука",
+      "Рука", "Шея", "Живот", "Бедро", "Голень", "Пульс",
     ]),
     amount: num(20000, 0.01),
     time,
@@ -189,7 +189,7 @@ const log = daily
         Кофе: 30,
         Прогулка: 1440,
         Вода: 20000,
-        Рука: 200,
+        Рука: 200, Шея:200, Живот:400, Бедро:200, Голень:200, Пульс:300,
         Бёдра: 400,
         Грудь: 400,
         Талия: 400,
@@ -221,6 +221,7 @@ const data = z
     logs: z.array(log),
     recovery: z.array(recovery),
     sessions: z.array(session),
+    quick: z.array(daily.extend({name:label,reps:z.int().min(1).max(9999),count:z.int().min(1).max(12),unit:label})).optional(),
     foods: z.array(
       meta.extend({
         ...nutrients.shape,
@@ -247,6 +248,7 @@ const data = z
           ...s.logs,
           ...s.recovery,
           ...s.sessions,
+          ...(s.quick ?? []),
           ...sets,
           ...s.foods,
           ...s.meals,
@@ -330,6 +332,8 @@ export function csv(s: State) {
           (n) => +((n * f.grams) / 100).toFixed(2),
         ),
       ]);
+  for (const q of s.quick ?? [])
+    rows.push([q.date,"Упражнение",q.name,q.reps*q.count,q.unit]);
   for (const w of s.sessions)
     for (const b of w.blocks)
       for (const t of b.sets)
@@ -381,7 +385,7 @@ export const units = {
   Талия: "см",
   Бёдра: "см",
   Грудь: "см",
-  Рука: "см",
+  Рука: "см", Шея:"см", Живот:"см", Бедро:"см", Голень:"см", Пульс:"уд/мин",
 };
 export const scales = {
   quality: "Качество сна",
