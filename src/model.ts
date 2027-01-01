@@ -205,6 +205,7 @@ const data = z
     settings: meta.extend({
       theme: z.enum(["light", "dark", "system"]),
       stars: z.array(label),
+      activeDays: z.int().min(1).max(7).optional(),
     }),
     schedule: meta.extend({ events: z.array(eventSchema) }),
     marks: z.array(

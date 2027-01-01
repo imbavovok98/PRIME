@@ -251,3 +251,20 @@ it("Пульс BLE и последний замер дня XML",async()=>{
   const xml=new Blob(["12","09"].map(t=>'<Record type="HKQuantityTypeIdentifierHeartRate" startDate="2027-01-01 '+t+':00:00 +0300" value="81"/>'));
   expect(await applePulse(xml,"2026-12-29","2027-01-01")).toEqual([{date:"2027-01-01",time:"12:00",amount:81}]);
 });
+
+import {activities,validActivity} from "../src/library";
+import {personal} from "../src/Results";
+it("Каталог без дублей, единицы и перенос старого профиля",()=>{
+  expect(new Set(activities.map(a=>a.name)).size).toBe(173);
+  expect(validActivity("Тяга саней","м")).toBe(true);
+  expect(validActivity("Отжимания","м")).toBe(false);
+  expect(validActivity("Новый вид","кредит")).toBe(false);
+  const s=parse(fresh());
+  expect(s.settings.activeDays).toBeUndefined();
+  s.settings.activeDays=4;
+  s.quick=[{...stamp(),name:"Тяга саней",unit:"м",date:day(),count:2,reps:20}];
+  const restored=parse(JSON.parse(JSON.stringify(s)));
+  expect(personal(restored)[0].total).toBe(40);
+  expect(snapshot(restored)[0].blocks[0].unit).toBe("м");
+  expect(restored.settings.activeDays).toBe(4);
+});

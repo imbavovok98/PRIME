@@ -1,0 +1,19 @@
+import { z } from 'zod';
+import { validActivity } from '../../vendor/prime/src/library';
+
+export const joinSchema = z.strictObject({
+  nick: z.string().trim().regex(/^[\p{L}\d _.-]{1,22}$/u),
+  code: z.string().regex(/^[a-f0-9]{24}$/).optional(),
+});
+export const entrySchema = z.strictObject({
+  date:z.iso.date(), at:z.int().positive(), complete:z.boolean(), quick:z.literal(true).optional(),
+  blocks:z.array(z.strictObject({
+    name:z.string().min(1).max(80),unit:z.string().max(8).optional(),
+    reps:z.array(z.int().min(1).max(9999)).min(1).max(12),
+  }).refine(b=>validActivity(b.name,b.unit))).min(1).max(50),
+}).refine(r=>r.quick?!r.complete&&r.blocks.length===1:r.blocks.every(b=>!b.unit));
+export const syncSchema = z.strictObject({rows:z.array(entrySchema).max(350),version:z.int().positive()});
+export function validDates(rows:z.infer<typeof entrySchema>[], now:number) {
+  return rows.every(r=>Math.abs(Date.parse(r.date+'T12:00Z')-now)<=8*86400000 &&
+    Math.abs(r.at-Date.parse(r.date+'T12:00Z'))<=86400000 && r.at<=now+300000);
+}

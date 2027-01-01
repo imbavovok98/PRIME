@@ -5,17 +5,17 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
-import { activities } from "./src/library.ts";
+import { validActivity } from "./src/library.ts";
 
 const secret = () => randomBytes(24).toString("hex");
 const hash = (value:string) => createHash("sha256").update(value).digest("hex");
 const entry = z.strictObject({
   date:z.iso.date(), at:z.int().positive(), complete:z.boolean(), quick:z.literal(true).optional(),
   blocks:z.array(z.strictObject({
-    name:z.string().refine(n=>activities.some(e=>e.name===n)),
+    name:z.string().min(1).max(80),unit:z.string().max(8).optional(),
     reps:z.array(z.int().min(1).max(9999)).min(1).max(12),
-  })).min(1).max(50),
-});
+  }).refine(b=>validActivity(b.name,b.unit))).min(1).max(50),
+}).refine(r=>r.quick?!r.complete&&r.blocks.length===1:r.blocks.every(b=>!b.unit));
 const join = z.strictObject({
   nick:z.string().trim().regex(/^[\p{L}\d _.-]{1,22}$/u),
   code:z.string().regex(/^[a-f0-9]{24}$/).optional(),

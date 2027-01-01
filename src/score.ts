@@ -1,14 +1,14 @@
 import { day, shift, weekday, type State } from "./model";
-import { library, activities } from "./library";
+import { library, activities, validActivity } from "./library";
 
 export type Member = {nick:string; rows: ReturnType<typeof snapshot>};
 export const monday = (today:string) => shift(today,-weekday(today));
 
 export function snapshot(s:State, today=day()){
   const start=monday(today);
-  const quick=(s.quick??[]).filter(q=>q.date>=start&&q.date<=today&&activities.some(a=>a.name===q.name))
+  const quick=(s.quick??[]).filter(q=>q.date>=start&&q.date<=today&&validActivity(q.name,q.unit))
     .map(q=>({date:q.date,at:q.updated,complete:false,quick:true as const,
-      blocks:[{name:q.name,reps:Array<number>(q.count).fill(q.reps)}]}));
+      blocks:[{name:q.name,...(activities.some(a=>a.name===q.name)?{}:{unit:q.unit}),reps:Array<number>(q.count).fill(q.reps)}]}));
   const planned=s.sessions.filter(w=>w.date>=start&&w.date<=today).flatMap(w=>{
     const blocks=w.blocks.flatMap(b=>{
       const reps=b.sets.filter(t=>t.done).map(t=>t.reps);
@@ -19,7 +19,7 @@ export function snapshot(s:State, today=day()){
       w.blocks.every(b=>!b.skip && b.sets.every(t=>t.done));
     return blocks.length?[{date:w.date,at,blocks,complete}]:[];
   });
-  const rows:{date:string;at:number;complete:boolean;quick?:true;blocks:{name:string;reps:number[]}[]}[]=[...planned,...quick];
+  const rows:{date:string;at:number;complete:boolean;quick?:true;blocks:{name:string;unit?:string;reps:number[]}[]}[]=[...planned,...quick];
   return rows.sort((a,b)=>b.at-a.at).slice(0,350);
 }
 

@@ -1,3 +1,4 @@
+import {Records} from "./Results";
 import {Body,measures} from "./Body";
 import { useState } from "react";
 import { Plus, TrendingUp, Scale } from "lucide-react";
@@ -251,6 +252,7 @@ export function Progress() {
               points={logs.filter((l) => l.kind === body)}
             />
           </section>
+          <Records first={first} end={date}/>
           <section>
             <h2>Журнал</h2>
             {!logs.length && <p>За период нет записей.</p>}

@@ -1,3 +1,4 @@
+import {Barcode} from "./Barcode";
 import {categories} from "./catalog";
 import { useState } from "react";
 import {
@@ -65,6 +66,7 @@ function Picker({ add }: { add: (p: Portion) => void }) {
   );
   return (
     <div className="stack">
+      <Barcode add={add}/>
       <input
         type="search"
         aria-label="Поиск продукта"
@@ -179,14 +181,16 @@ function Basket({
 }
 export function MealEditor({
   meal,
+  initial,
   date = day(),
 }: {
   meal?: Meal;
+  initial?: Pick<Meal,"items"|"group">;
   date?: string;
 }) {
   const { s, save, close } = useApp(),
-    [items, set] = useState<Portion[]>(meal?.items ?? []),
-    [group, choose] = useState<Meal["group"]>(meal?.group ?? meals[0]),
+    [items, set] = useState<Portion[]>(meal?.items ?? initial?.items ?? []),
+    [group, choose] = useState<Meal["group"]>(meal?.group ?? initial?.group ?? meals[0]),
     [mode, switchTo] = useState(""),
     [ingredients, mix] = useState<Portion[]>([]),
     [err, error] = useState("");
@@ -341,6 +345,13 @@ export function Nutrition() {
     p = s.profile.values,
     prev = s.meals.at(-1),
     [source, change] = useState(shift(day(), -1));
+  const left=energy(p,latest(s)).target-j.kcal;
+  const [grams,portion]=useState(200);
+  const [group,selectGroup]=useState<Meal["group"]>("Обед");
+  const ideas=[...s.foods,...baseFoods].filter(f=>f.kcal>0&&f.kcal*grams<=left*100&&
+    (s.foods.includes(f as State["foods"][number])||["Завтраки","Супы","Горячее","Салаты"].includes(categories.get(f.name)??"")))
+    .sort((a,b)=>Number(s.settings.stars.includes(b.name))-Number(s.settings.stars.includes(a.name))||
+      (j.protein<p.protein?b.protein-a.protein:b.kcal-a.kcal)).slice(0,5);
   const from = s.meals.filter((m) => m.date === source);
   function copy(list: Meal[]) {
     void save((d) => {
@@ -389,6 +400,19 @@ export function Nutrition() {
               </button>
             )}
           </div>
+        </section>
+        <section>
+          <h2>Подбор блюда</h2>
+          <p>{left>=0?"Осталось по цели · "+fmt(left)+" ккал":"Сверх цели · "+fmt(-left)+" ккал"} · Белок {fmt(j.protein)} / {fmt(p.protein)} г</p>
+          <div className="wrap">{meals.map(m=><button key={m} aria-pressed={m===group} onClick={()=>selectGroup(m)}>{m}</button>)}</div>
+          <label>Порция для подбора<select value={grams} onChange={e=>portion(Number(e.target.value))}>
+            {[100,150,200,250,300,350,400].map(g=><option value={g} key={g}>{g} г</option>)}
+          </select></label>
+          <small>Блюда в пределах остатка калорий. Сначала избранное, затем {j.protein<p.protein?"больше белка":"ближе к остатку"}. Открой для изменения порции.</small>
+          {!ideas.length&&<p>Для этой порции вариантов в пределах цели нет.</p>}
+          {ideas.map(f=><button className="plain line event" key={f.name} onClick={()=>open(<MealEditor date={date} initial={{group,items:[{...f,grams}]}}/>)}>
+            <span>{f.name}<small>{fmt(f.kcal*grams/100)} ккал · белок {fmt(f.protein*grams/100)} г</small></span><Plus/>
+          </button>)}
         </section>
         <section>
           <h2>Копировать рацион</h2>
@@ -462,6 +486,7 @@ export function Nutrition() {
               </p>
             ))}
             <Summary items={m.items} />
+            <button type="button" onClick={()=>open(<MealEditor date={day()} initial={m}/>)}>Повторить сегодня с изменениями</button>
           </div>
         ))}
         <p>

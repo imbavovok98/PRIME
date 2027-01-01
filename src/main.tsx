@@ -1,3 +1,4 @@
+import {WeekGoal} from "./Results";
 import {Body} from "./Body";
 import {Tracker} from "./Tracker";
 import { Club, unlink } from "./Club";
@@ -9,6 +10,7 @@ import {
   Utensils,
   ChartNoAxesCombined,
   UserRound,
+  Trophy,
   Plus,
   ChevronRight,
   CloudOff,
@@ -24,6 +26,7 @@ import { Nutrition, MealEditor } from "./Nutrition";
 import { Workouts } from "./Workouts";
 import { Progress } from "./Progress";
 function App() {
+  const [club,showClub]=useState(false);
   const [s, set] = useState<State | null>(),
     [page, show] = useState<Page>("Сегодня"),
     [modal, open] = useState<ReactNode>(),
@@ -95,6 +98,7 @@ function App() {
   }
   async function replace(value: State | null) {
     if (!(await write(value))) return false;
+    showClub(false);
     unlink();
     go("Сегодня");
     return true;
@@ -125,20 +129,21 @@ function App() {
                 Dumbbell,
                 Utensils,
                 ChartNoAxesCombined,
-                UserRound,
+                Trophy,
               ][i];
               return (
                 <button
                   key={name}
-                  aria-current={page === name ? "page" : undefined}
-                  onClick={() => go(name)}
+                  aria-current={name==="Профиль" ? (club?"page":undefined) : page===name&&!club?"page":undefined}
+                  onClick={() => name==="Профиль"?showClub(true):go(name)}
                 >
                   <Icon />
-                  {name}
+                  {name==="Профиль"?"Команда":name}
                 </button>
               );
             })}
           </nav>
+          <button className="icon" aria-label="Профиль" onClick={()=>go("Профиль")}><UserRound/></button>
           <div className="sync">
             {offline ? (
               <>
@@ -217,8 +222,9 @@ function App() {
             Добавить
           </button>
         </div>
-        <Club showToday={page==="Сегодня"} key={s.profile.id} />
+        <Club visible={club} show={showClub} showToday={page==="Сегодня"} key={s.profile.id} />
         <Tracker key={s.profile.id} />
+        {page==="Сегодня"&&<WeekGoal/>}
         <Component />
       </main>
       {modal && <Modal close={close}>{modal}</Modal>}

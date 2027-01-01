@@ -1134,3 +1134,17 @@ dialog .grow {min-width:0}
 .extras h3 {color:var(--accent);margin:0 0 6px}
 .extras .grow {min-width:0;overflow-wrap:anywhere}
 .extras .link {flex-shrink:0}
+
+.weekGoal {margin-bottom:var(--gap);padding:16px}
+.weekGoal select {width:auto;max-width:42%}
+.seven {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}
+.seven span {background:var(--raised);border-radius:12px;padding:6px 0;text-align:center;font-size:12px;font-weight:700}
+.seven span[aria-current] {box-shadow:inset 0 0 0 1px var(--accent)}
+.seven .done {background:var(--lime);color:#111}
+.seven .done small {color:inherit}
+.standings .line {gap:10px}
+.compare {background:var(--raised);border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.standings select,dialog select {min-width:0;max-width:100%;text-overflow:ellipsis}
+dialog .wrap button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+dialog details summary, section details summary {cursor:pointer}
+@media(max-width:410px){header .shell{gap:5px}.sync{font-size:10px}.brand{font-size:17px}}

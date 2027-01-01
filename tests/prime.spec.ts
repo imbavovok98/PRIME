@@ -13,7 +13,7 @@ test.afterAll(() => {
 const btn = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true });
 const tab = (p: Page, name: string) =>
-  p.locator("nav").getByText(name, { exact: true }).click();
+  name==="Профиль"?btn(p,name).click():p.locator("nav").getByText(name, { exact: true }).click();
 const set = (p: Page, name: string, value: string) =>
   p.getByLabel(name, { exact: true }).fill(value);
 async function setup(p: Page) {
@@ -323,6 +323,17 @@ test("Клуб • обмен между двумя телефонами и вы
       await expect(viewer.locator("dialog .notice").filter({hasText:nick}).filter({hasText:"Часть тренировки"})).toBeVisible({timeout:12000});
       await btn(sender,"Клуб").click();
     }
+    await btn(a,"Закрыть").click();
+    await btn(a,"Отметить упражнение").click();
+    await btn(a,"Своё упражнение").click();
+    await set(a,"Название упражнения","Тяга саней");
+    await a.getByLabel("Единица измерения").selectOption("м");
+    await set(a,"За подход, м","25");
+    await btn(a,"Выполнено · 25 м").click();
+    await expect(b.locator("dialog")).toContainText("Тяга саней · 25 м",{timeout:12000});
+    await b.getByLabel("Зачёт клуба").selectOption({label:"Тяга саней · м"});
+    await expect(b.locator(".standings .line").first()).toContainText("Альфа");
+    await tab(a,"Команда");
     b.once("dialog",d=>d.accept());
     await btn(b,"Выйти из клуба").click();
     await expect(a.locator("dialog")).not.toContainText("Бета",{timeout:12000});
@@ -365,4 +376,29 @@ test("Вне плана · итог на главной, повтор тольк
   await expect(list.locator(".line")).toHaveCount(1);
   await tab(p,"Тренировки");
   await expect(btn(p,"Начать тренировку")).toBeVisible();
+});
+
+test("Поиск движения, цель и рекорды", async({page:p})=>{
+  await setup(p);
+  await p.getByLabel("Цель активных дней").selectOption("2");
+  await btn(p,"Отметить упражнение").click();
+  await set(p,"Поиск упражнения","боковая планка слева");
+  await set(p,"За подход, сек","21");
+  await btn(p,"Выполнено · 21 сек").click();
+  await expect(p.locator(".weekGoal")).toContainText("1 из 2");
+  await tab(p,"Прогресс");
+  await expect(p.getByLabel("Упражнение для рекордов")).toContainText("Боковая планка слева");
+});
+test("Штрихкод с тестовым ответом и изменение порции",async({page:p})=>{
+  await setup(p);
+  await p.route("https://world.openfoodfacts.org/**",r=>r.fulfill({json:{product:{product_name_ru:"Пример йогурта",nutriments:{"energy-kcal_100g":80,proteins_100g:4,fat_100g:4,carbohydrates_100g:7}}}}));
+  await tab(p,"Питание");
+  await btn(p,"Добавить приём").click();
+  await p.getByText("Штрихкод продукта",{exact:true}).click();
+  await set(p,"Цифры штрихкода","12345678");
+  await btn(p,"Найти по коду").click();
+  await btn(p,"Добавить 100 г").click();
+  await set(p,"Масса, г","150");
+  await btn(p,"Сохранить приём").click();
+  await expect(p.locator(".entry")).toContainText("120");
 });

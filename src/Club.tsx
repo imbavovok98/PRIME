@@ -1,8 +1,9 @@
+import {Board} from "./Results";
 import { useState,useEffect } from "react";
 import { Trophy, ChevronRight } from "lucide-react";
 import { Modal,useApp } from "./ui";
 import { day,showDate,shift,read } from "./model";
-import { activities } from "./library";
+import { unitOf } from "./library";
 import { Quick } from "./Quick";
 import { ranking,monday,snapshot,type Member } from "./score";
 
@@ -14,7 +15,7 @@ function login():Login|null{
 export function unlink(){try{localStorage.removeItem(key);window.dispatchEvent(new Event("clubreset"))}catch{return}}
 
 async function call<T>(action:string,body:unknown,token=""):Promise<T>{
-  const r=await fetch("/club/"+action,{method:"POST",cache:"no-store",redirect:"error",
+  const r=await fetch((import.meta.env.BASE_URL==="/prime/"?"/api/prime-club/":"/club/")+action,{method:"POST",cache:"no-store",redirect:"error",
     headers:{"Content-Type":"application/json",Authorization:token},
     body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
   if(r.status===401)throw Error("Срок доступа истёк. Войдите по коду заново.");
@@ -25,10 +26,10 @@ async function call<T>(action:string,body:unknown,token=""):Promise<T>{
   return r.json();
 }
 
-export function Club({showToday}:{showToday:boolean}){
+export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean;show:(v:boolean)=>void}){
   const {s}=useApp();
   const [user,setUser]=useState(login),[members,setMembers]=useState<Member[]>([]),
-    [visible,show]=useState(false),[busy,wait]=useState(false),[error,fail]=useState(""),
+    [person,filter]=useState(""),[busy,wait]=useState(false),[error,fail]=useState(""),
     [nick,name]=useState(""),[code,invite]=useState(""),[status,info]=useState("");
   const today=day(),start=monday(today);
   useEffect(()=>{
@@ -74,7 +75,7 @@ export function Club({showToday}:{showToday:boolean}){
   const place=(points:number)=>board.findIndex(m=>m.points===points)+1;
   const feed=board.flatMap(m=>m.rows.map(r=>({...r,nick:m.nick}))).sort((a,b)=>b.at-a.at);
   function reset(){
-    unlink();setUser(null);setMembers([]);invite("");info("");fail("");
+    filter("");unlink();setUser(null);setMembers([]);invite("");info("");fail("");
   }
   async function act(job:()=>Promise<void>){
     wait(true);fail("");
@@ -106,18 +107,17 @@ export function Club({showToday}:{showToday:boolean}){
           <code>{user.code}</code>
           <button onClick={()=>act(()=>navigator.clipboard.writeText(user.code))}>Скопировать код</button>
         </details>
-        {board.map(m=><div className="line" key={m.nick}>
-          <b>#{place(m.points)}</b>
-          <div className="grow">{m.nick}{user.nick===m.nick?" · ты":""}
-          <small>{m.rows.some(r=>r.date===today&&r.complete)?"План выполнен":m.rows.some(r=>r.date===today)?"Есть подходы":"Сегодня без отметок"}</small><small>За неделю · дней {m.days} · подходов {m.sets}</small></div>
-          <b>{m.points} / 37</b>
-        </div>)}
+        <Board board={board} me={user.nick}/>
         <h3>Лента недели</h3>
-        {!feed.length&&<p>Здесь появятся первые отмеченные подходы.</p>}
-        {feed.map((r,i)=><div className="notice" key={i}>
+        <select aria-label="Участник в ленте" value={person} onChange={e=>filter(e.target.value)}>
+          <option value="">Все участники</option>
+          {board.map(m=><option key={m.nick}>{m.nick}</option>)}
+        </select>
+        {!feed.some(r=>!person||r.nick===person)&&<p>Пока нет отметок.</p>}
+        {feed.filter(r=>!person||r.nick===person).map((r,i)=><div className="notice" key={i}>
           <b>{r.nick} · {r.date===today?"Сегодня":showDate(r.date)} · {new Date(r.at).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})}</b>
           <small>{r.quick?"Вне плана":r.complete?"План выполнен":"Часть тренировки"}</small>
-          {r.blocks.map((b,j)=><div key={j}>{b.name} · {r.quick&&b.reps.length>1 ? b.reps.length+" × "+b.reps[0]+" = "+b.reps.reduce((a,n)=>a+n,0) : b.reps.join(" + ")} {activities.find(a=>a.name===b.name)?.unit}</div>)}
+          {r.blocks.map((b,j)=><div key={j}>{b.name} · {r.quick&&b.reps.length>1 ? b.reps.length+" × "+b.reps[0]+" = "+b.reps.reduce((a,n)=>a+n,0) : b.reps.join(" + ")} {unitOf(b)}</div>)}
         </div>)}
         <button disabled={busy} onClick={()=>act(async()=>{
           if(!confirm("Удалить свои результаты из клуба и выйти?"))return;
