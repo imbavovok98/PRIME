@@ -142,7 +142,7 @@ test("JSON preview, invalid input, replace, CSV and reset", async ({
     btn(p, "Полная копия JSON").click(),
   ]);
   const raw = await readFile(await file.path());
-  const input = p.locator("input[type=file]");
+  const input = p.locator('input[type=file][accept*="json"]');
   await input.setInputFiles({
     name: "invalid.json",
     mimeType: "application/json",

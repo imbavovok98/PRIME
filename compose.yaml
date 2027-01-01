@@ -1,0 +1,10 @@
+services:
+  prime:
+    build: .
+    ports:
+      - "127.0.0.1:4190:4190"
+    volumes:
+      - club:/data
+    restart: unless-stopped
+volumes:
+  club:
