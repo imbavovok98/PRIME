@@ -1106,3 +1106,181 @@ details[open] summary {
     transition: none !important;
   }
 }
+
+.clubLink {
+  width:100%;
+  margin-bottom:var(--gap);
+  color:var(--accent);
+  background:var(--panel);
+  border:1px solid var(--border);
+}
+.clubLink span { flex:1; text-align:right; color:var(--soft); font-size:12px }
+dialog :is(code,.grow,.notice) { overflow-wrap:anywhere }
+dialog summary { cursor:pointer; color:var(--accent) }
+dialog code { display:block; margin:10px 0; user-select:all }
+
+.measure {display:grid;grid-template-columns:1fr 94px;align-items:center;gap:12px}
+.measure strong {color:var(--accent)}
+.measure small {display:block}
+.clubLink {flex-wrap:wrap;font-size:14px;gap:7px}
+.clubLink span {min-width:80px}
+dialog .grow {min-width:0}
+.tracker {margin-bottom:var(--gap);padding:12px 16px;border:1px solid var(--border);border-radius:16px;background:var(--panel)}
+.tracker summary {cursor:pointer;font-weight:700}
+.tracker .stack {margin-top:12px}
+.tracker input {max-width:100%;min-width:0}
+
+.extras {margin-bottom:var(--gap);padding:14px 16px}
+.extras h3 {color:var(--accent);margin:0 0 6px}
+.extras .grow {min-width:0;overflow-wrap:anywhere}
+.extras .link {flex-shrink:0}
+
+.weekGoal {margin-bottom:var(--gap);padding:16px}
+.weekGoal select {width:auto;max-width:42%}
+.seven {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}
+.seven span {background:var(--raised);border-radius:12px;padding:6px 0;text-align:center;font-size:12px;font-weight:700}
+.seven span[aria-current] {box-shadow:inset 0 0 0 1px var(--accent)}
+.seven .done {background:var(--lime);color:#111}
+.seven .done small {color:inherit}
+.standings .line {gap:10px}
+.compare {background:var(--raised);border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.standings select,dialog select {min-width:0;max-width:100%;text-overflow:ellipsis}
+dialog .wrap button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
+dialog details summary, section details summary {cursor:pointer}
+@media(max-width:410px){header .shell{gap:5px}.sync{font-size:10px}.brand{font-size:17px}}
+
+.focusFilter{gap:6px;margin-block:10px}
+.focusFilter button{padding:8px 11px;font-size:13px;min-height:40px}
+.teamGrid,.roster,.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}
+.teamPage,.race{overflow-wrap:anywhere;min-width:0}
+.teamPage :is(section,.grow,select,input),.race select{min-width:0;max-width:100%}
+.teamPage code{display:block;user-select:all;overflow-wrap:anywhere}
+.teamPage summary,.race summary{cursor:pointer;color:var(--accent)}
+.race{scroll-margin-top:85px;background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 10%,var(--panel)),var(--panel) 60%)}
+.race .row svg{vertical-align:middle;color:var(--accent)}
+.duo>div,.roster details{min-width:0;padding:14px;background:var(--raised);border-radius:16px}
+.duo strong{display:block;font-size:clamp(26px,6vw,46px);line-height:1.35;letter-spacing:-.04em}
+.duo>div:first-child strong{color:var(--accent)}
+.roster{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.roster summary{list-style:none;color:var(--fg);font-weight:800}
+.roster summary::after{content:"";display:block;clear:both}
+.monogram{float:left;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--lime);color:#182008;margin-right:12px}
+.roster button{max-width:100%;white-space:normal}
+@media(max-width:800px){.teamGrid{grid-template-columns:minmax(0,1fr)}}
+
+.version{display:flex;align-items:center;gap:6px;margin:12px 0 -18px auto;padding:5px 9px;min-height:32px;font-size:12px;color:var(--soft);background:transparent}
+.rankCard{display:flex;align-items:center;gap:16px;background:linear-gradient(112deg,#1c2320,#283725);padding:18px;border:1px solid #536443;border-radius:20px;color:white}
+.rankCard .grow{min-width:0;flex:1}
+.rankCard small{color:#d8e1d1;font-size:12px}
+.rankCard strong{font-size:clamp(18px,4vw,27px);letter-spacing:-.03em}
+.rankCard b,.rankName{color:var(--accent)}
+.rankCard b{color:var(--lime);white-space:nowrap}
+.rankBadge{display:grid;place-items:center;flex:none;width:52px;height:60px;background:linear-gradient(140deg,#f6ffda,var(--lime) 55%,#94b624);color:#182008;font-size:26px;font-weight:900;clip-path:polygon(50% 0,98% 22%,91% 76%,50% 100%,9% 76%,2% 22%)}
+.coffeePanel{background:linear-gradient(125deg,color-mix(in srgb,#cd8648 13%,var(--panel)),var(--panel) 70%)}
+.coffeePanel h2 svg{color:#cc8b50}
+.teamNav{margin-block:0 12px;gap:6px}
+.teamNav button,.reactions button{font-size:13px;min-height:38px;padding:8px 12px}
+.reactions{margin-top:8px}
+.reactions:empty{display:none}
+.reactions button:disabled{opacity:1}
+.teamPage [id],#roster{scroll-margin-top:94px}
+.teamPage select,.teamPage .row>*{min-width:0}
+.teamPage select{width:100%;text-overflow:ellipsis}
+#management .row{flex-wrap:wrap}
+@media(max-width:420px){.rankCard{padding:12px;gap:10px}.rankBadge{width:40px;height:48px}.rankCard .row{gap:4px;flex-wrap:wrap}.rankCard b{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes primeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes primePop{0%{transform:scale(.94)}55%{transform:scale(1.05)}100%{transform:none}}
+  .pageEnter,.teamPage,.race,dialog[open],details[open]>:not(summary){animation:primeIn .18s ease-out}
+  .rankBadge,.rankCard strong,.reactions button[aria-pressed=true]{animation:primePop .28s ease-out}
+  .teamNav button:active,.primary:active{transform:scale(.97)}
+}
+
+.chase{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 10%,var(--panel)),var(--panel));margin:12px 0}
+.chase select,.chase .row>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.chase strong{font:800 clamp(22px,6vw,34px)/1.1 "Space Grotesk Variable",sans-serif;letter-spacing:-.04em}
+.chase span{font-size:13px;font-weight:800;color:var(--accent)}
+.stepsPanel a{color:var(--accent);text-decoration:underline}
+.stepsPanel input,.thread input,.taskGrid>*{max-width:100%;min-width:0}
+.stepLine{height:6px;border-radius:20px;overflow:hidden;background:var(--border);margin:7px 0}
+.stepLine i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .25s}
+.stepPerson strong{font-size:21px;letter-spacing:-.04em}
+.taskGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.taskGrid b{display:block;min-height:3em;font-size:14px}
+.taskGrid .compare{padding:12px}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.place{display:flex;flex-direction:column;align-items:center;text-align:center;border-radius:16px 16px 6px 6px;padding:12px 4px;gap:4px;
+ background:linear-gradient(160deg,color-mix(in srgb,var(--metal) 22%,var(--panel)),var(--raised));border-top:3px solid var(--metal)}
+.place strong{font-size:30px;font-weight:900;color:var(--metal);line-height:1}
+.place b{font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.prize0{grid-column:2;grid-row:1;--metal:#edb33a;min-height:148px}
+.prize1{grid-column:1;grid-row:1;--metal:#94a9c2;min-height:123px}
+.prize2{grid-column:3;grid-row:1;--metal:#cc834e;min-height:105px}
+.duelChart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:3px}
+.duelChart small{font-size:11px;font-variant-numeric:tabular-nums;display:block}
+.bars{height:112px;display:flex;align-items:end;justify-content:center;gap:3px;border-bottom:1px solid var(--border);margin-bottom:5px;background:repeating-linear-gradient(0deg,transparent 0 27px,var(--border) 27px 28px)}
+.bars i{display:block;width:min(34%,26px);border-radius:5px 5px 0 0;background:var(--accent)}
+.bars i+i{background:#799cff}
+.chartLegend b:first-child{color:var(--accent)}
+.chartLegend b+b{color:#8eafff}
+:root[data-theme="light"] .chartLegend b+b{color:#2453c2}
+.thread summary{padding:6px 0;font-size:13px;background:transparent}
+.reply{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.reply .link{display:block;font-size:12px}
+.recordPop{background:linear-gradient(110deg,#f6ed92,#d2f83f);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes recordRise{0%{transform:translate(-50%,22px) scale(.93);opacity:0}60%{transform:translate(-50%,-4px) scale(1.02)}100%{transform:translate(-50%,0)}}
+  .recordPop{animation:recordRise .4s ease-out}
+  .bars i{transition:height .25s ease-out}
+  .place{animation:primeIn .25s ease-out}
+}
+
+.programPanel,.championship,.activityYear{min-width:0;overflow-wrap:anywhere}
+.programPanel :is(input,select),.activityYear input{width:100%;min-width:0}
+.programDays,.monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.programDays button{padding:10px 0;min-width:0;font-size:13px}
+.coachLoad,.seasonLead{padding:16px;border-radius:15px;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 12%,var(--raised)),var(--raised))}
+.coachLoad strong,.seasonLead strong{display:block;font-size:25px;letter-spacing:-.03em;color:var(--accent)}
+.coachLoad p{font-size:14px;padding-top:8px}
+.activityYear>.row,.championship>.row{flex-wrap:wrap}
+.activityYear select,.teamPage .championship select{width:auto;max-width:100%;min-width:0}
+.yearGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.yearGrid small::first-letter{text-transform:uppercase}
+.monthGrid{margin-top:7px;gap:3px}
+.monthGrid button{border:0;min-width:0;min-height:0;padding:0;aspect-ratio:1.28;border-radius:4px;width:100%;height:auto}
+.activityYear [data-volume="0"]{background:var(--border)}
+.activityYear [data-volume="1"]{background:color-mix(in srgb,var(--accent) 35%,var(--border))}
+.activityYear [data-volume="2"]{background:color-mix(in srgb,var(--accent) 65%,var(--border))}
+.activityYear [data-volume="3"]{background:var(--accent)}
+.monthGrid button[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:0}
+.monthGrid button:disabled{opacity:.22}
+.activityKey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+@media(max-width:850px){.yearGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(max-width:600px){.yearGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.monthGrid button{aspect-ratio:1}.programDays button{font-size:12px}}
+
+.careerCard{background:radial-gradient(ellipse at 100% 0%,#46572c,transparent 70%),#19231c}
+.careerCard .row{flex-wrap:wrap}
+.streakMedals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.streakMedals>div{border-radius:14px;background:var(--raised);border:1px solid var(--border);text-align:center;padding:9px 0}
+.streakMedals .won{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.streakMedals small,.recordList small,.deviceCheck small,#duels article small{display:block}
+.recordList{max-height:420px;overflow:auto;scrollbar-width:thin}
+.recordList details{border-top:1px solid var(--border);padding:10px 0}
+.recordList summary strong{float:right;padding-left:8px;font-size:18px}
+.recordList details[open]>*+*{margin-top:8px}
+.matchResult{padding:10px 0}
+.matchResult strong{display:block;text-align:center;color:var(--accent);font-size:clamp(20px,5vw,36px);letter-spacing:-.03em}
+.matchResult .duo{gap:6px;margin:10px 0}
+.matchResult .duo>div{background:var(--panel);padding:10px}
+.matchResult .bar{margin:8px 0}
+.matchResult .duo>div+div .bar i{background:#799cff}
+.deviceCheck button,#duels article button{margin-top:12px;width:100%;border:1px solid var(--border)}
+.stepsPanel ol{padding-left:20px}
+.stepsPanel li+li{margin-top:10px}
+@media(prefers-reduced-motion:no-preference){.streakMedals .won,.matchResult strong{animation:primePop .28s ease-out}}
+.careerStrip{margin:12px 0;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--raised)}
+.careerStrip .row{flex-wrap:wrap;gap:4px}
+.careerStrip b{color:var(--accent)}
+.careerStrip .bar,.matchResult .bar{background:var(--border)}
+.careerStrip .bar{margin:8px 0}
+@media(prefers-reduced-motion:no-preference){.careerStrip{animation:primeIn .2s ease-out}}

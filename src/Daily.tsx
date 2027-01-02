@@ -358,9 +358,9 @@ export function record(
   if (old) Object.assign(old, { amount, time, updated: Date.now() });
   else d.logs.push({ ...stamp(), kind, amount, time, date });
 }
-export function LogForm({ kind }: { kind: LogKind }) {
+export function LogForm({ kind, initialDate=day() }: { kind: LogKind; initialDate?:string }) {
   const { s, save, close } = useApp(),
-    [date, set] = useState(day());
+    [date, set] = useState(initialDate);
   const list = s.logs.filter((l) => l.kind === kind && l.date === date);
   const value = (
     {
@@ -514,12 +514,12 @@ export function Recovery() {
     </>
   );
 }
-function Habits() {
+function Habits({coffee=false,date=day()}:{coffee?:boolean;date?:string}) {
   const { s, save } = useApp(),
-    habits = s.habits.filter((h) => !h.archived);
+    habits = s.habits.filter((h) => !h.archived && /кофе/i.test(h.name)===coffee);
   function edit(h?: (typeof habits)[number]) {
     const name = prompt("Название привычки", h?.name)?.trim();
-    if (!name || name.length > 100 || habits.some((a) => a.name === name))
+    if (!name || name.length > 100 || s.habits.some((a) => !a.archived&&a.name === name))
       return;
     void save((d) => {
       if (h)
@@ -535,18 +535,18 @@ function Habits() {
       <div className="row">
         <h2>
           <ListChecks />
-          Привычки
+          {coffee?"Привычки · кофе":"Привычки"}
         </h2>
         <button
           className="icon"
-          aria-label="Новая привычка"
+          aria-label={coffee?"Добавить привычку про кофе":"Новая привычка"}
           onClick={() => edit()}
         >
           <Plus />
         </button>
       </div>
       {habits.map((h) => {
-        const c = s.checks.find((a) => a.habit === h.id && a.date === day());
+        const c = s.checks.find((a) => a.habit === h.id && a.date === date);
         return (
           <div key={h.id} className="line">
             <Tick
@@ -555,12 +555,12 @@ function Habits() {
               click={() =>
                 save((d) => {
                   if (
-                    d.checks.some((a) => a.habit === h.id && a.date === day())
+                    d.checks.some((a) => a.habit === h.id && a.date === date)
                   )
                     d.checks = d.checks.filter(
-                      (a) => a.habit !== h.id || a.date !== day(),
+                      (a) => a.habit !== h.id || a.date !== date,
                     );
-                  else d.checks.push({ ...stamp(), habit: h.id, date: day() });
+                  else d.checks.push({ ...stamp(), habit: h.id, date });
                 })
               }
             />
@@ -593,6 +593,24 @@ function Habits() {
     </section>
   );
 }
+export function CoffeePanel({date}:{date:string}){
+  const {s,save,open}=useApp();
+  const p=s.profile.values,j=journal(s,date),total=j.total("Кофе");
+  const delta=minutes(p.cutoff)-minutes(now());
+  const late=j.logs.some(l=>l.kind==="Кофе"&&l.time>p.cutoff);
+  return <>
+    <section className="coffeePanel stack">
+      <div className="row">
+        <h2><Coffee/>Кофе · {fmt(total)} / {p.coffee}</h2>
+        <button aria-label="Записи кофе" onClick={()=>open(<LogForm kind="Кофе" initialDate={date}/>)}>Журнал</button>
+      </div>
+      {p.coffee>0&&<Bar n={total} max={p.coffee}/>}
+      <small>Ориентир до {p.cutoff} · {total>p.coffee?"Выше цели":late?"Есть поздняя запись":date===day()&&delta>=0&&delta<=60?"Осталось "+delta+" мин.":"Осталось чашек "+fmt(p.coffee-total)}</small>
+      {date===day()&&<button onClick={()=>save(d=>record(d,"Кофе",1,date),"+1 чашка кофе")}><Plus/>Кофе +1</button>}
+    </section>
+    <Habits coffee date={date}/>
+  </>;
+}
 export function Dashboard() {
   const { s, open, go, save } = useApp(),
     p = s.profile.values,
@@ -611,7 +629,7 @@ export function Dashboard() {
       () => save((d) => record(d, "Вода", 250), "+250 мл воды"),
     ],
     ["Вес", Scale, () => open(<LogForm kind="Вес" />)],
-    ["Кофе", Coffee, () => save((d) => record(d, "Кофе", 1), "+1 чашка кофе")],
+    ["Прогулка", Footprints, () => open(<LogForm kind="Прогулка" />)],
     ["Тренировка", Dumbbell, () => go("Тренировки")],
     ["Самочувствие", HeartPulse, () => open(<Recovery />)],
   ] as const;
@@ -703,7 +721,7 @@ export function Dashboard() {
           <button key={label} onClick={click}>
             <Icon />
             {label}
-            {label === "Вода" ? " +250 мл" : label === "Кофе" ? " +1" : ""}
+            {label === "Вода" ? " +250 мл" : ""}
           </button>
         ))}
       </div>
@@ -742,17 +760,14 @@ export function Dashboard() {
           </section>
           <section>
             <div className="row">
-              <button onClick={() => open(<LogForm kind="Кофе" />)}>
-                <Coffee />
-                Кофе · {j.total("Кофе")} / {p.coffee}
-              </button>
+              <button onClick={()=>open(<LogForm kind="Сон"/>)}><BedDouble/>Сон · {fmt(j.total("Сон"))} ч</button>
               <button onClick={() => open(<LogForm kind="Прогулка" />)}>
                 <Footprints />
                 {j.total("Прогулка")} мин <Plus />
               </button>
             </div>
             <p>
-              Кофе до {p.cutoff} · Сон в {clock(minutes(p.bed))}
+              Сон в {clock(minutes(p.bed))}
             </p>
           </section>
           <Habits />

@@ -43,3 +43,8 @@ self.addEventListener("fetch", (e) => {
     })(),
   );
 });
+
+self.addEventListener("message",event=>{
+  if(event.data==="prime-activate" && event.source && new URL(event.source.url).origin===self.location.origin)
+    event.waitUntil(self.skipWaiting());
+});

@@ -4,250 +4,18 @@ import {
   type Session,
   day,
   stamp,
-  shift,
+  shift,weekday,showDate,
 } from "./model";
 import { readiness } from "./engine";
-export const library = (
-  [
-    [
-      "Круги плечами",
-      "Разминка",
-      "Плечевой пояс",
-      "Встаньте прямо, плавно вращайте плечами назад и вперёд.",
-      "Рывки и прогиб спины",
-      1,
-      1,
-      10,
-      20,
-    ],
-    [
-      "Шаг на месте",
-      "Разминка",
-      "Ноги",
-      "Мягко ставьте стопу, двигайте руками в такт.",
-      "Удары пятками",
-      1,
-      1,
-      30,
-      20,
-    ],
-    [
-      "Приседание",
-      "Свой вес",
-      "Ноги, ягодицы",
-      "Отведите таз назад, согните колени по линии носков и встаньте с опорой на всю стопу.",
-      "Колени сводятся внутрь",
-      1,
-      2,
-      8,
-      60,
-    ],
-    [
-      "Отжимания от стены",
-      "Свой вес",
-      "Грудь, трицепс",
-      "Поставьте ладони на стену, согните локти, сохраняя корпус прямым. Оттолкнитесь.",
-      "Провисание таза",
-      1,
-      2,
-      8,
-      60,
-    ],
-    [
-      "Подъём на носки",
-      "Свой вес",
-      "Икры",
-      "Держась за устойчивую опору, поднимите пятки и медленно опуститесь.",
-      "Раскачивание",
-      1,
-      2,
-      12,
-      45,
-    ],
-    [
-      "Планка на предплечьях",
-      "Свой вес",
-      "Корпус",
-      "Обопритесь на предплечья и носки на коврике, держите корпус прямо.",
-      "Провисание поясницы",
-      2,
-      2,
-      15,
-      60,
-    ],
-    [
-      "Тяга гантелей в наклоне",
-      "Гантели",
-      "Спина, бицепс",
-      "Слегка согните колени и наклонитесь от таза. Тяните локти к поясу.",
-      "Округление спины",
-      2,
-      2,
-      8,
-      75,
-    ],
-    [
-      "Сгибание рук",
-      "Гантели",
-      "Бицепс",
-      "Прижмите локти к бокам и плавно сгибайте руки, затем опустите.",
-      "Помощь корпусом",
-      1,
-      2,
-      10,
-      60,
-    ],
-    [
-      "Жим гантелей стоя",
-      "Гантели",
-      "Плечи, трицепс",
-      "Поднимите гантели от плеч вверх, не отклоняясь назад.",
-      "Прогиб в пояснице",
-      2,
-      2,
-      8,
-      75,
-    ],
-    [
-      "Присед с блином",
-      "Блин",
-      "Ноги, ягодицы",
-      "Удерживайте блин у груди двумя руками, опустите таз до комфортной глубины и встаньте.",
-      "Пятки отрываются",
-      2,
-      2,
-      8,
-      90,
-    ],
-    [
-      "Удержание блина",
-      "Блин",
-      "Предплечья, корпус",
-      "Держите диск за края у груди обеими руками, дышите ровно.",
-      "Слабый хват и задержка дыхания",
-      2,
-      2,
-      15,
-      60,
-    ],
-    [
-      "Подтягивания",
-      "Турник",
-      "Спина, бицепс",
-      "Проверьте крепление. Сведите лопатки и плавно подтянитесь, контролируйте спуск.",
-      "Рывки и махи",
-      3,
-      2,
-      3,
-      120,
-    ],
-    [
-      "Сведение лопаток в висе",
-      "Турник",
-      "Спина",
-      "На закреплённой перекладине мягко опустите плечи, удерживая локти прямыми, и вернитесь.",
-      "Запрокидывание головы",
-      2,
-      2,
-      5,
-      90,
-    ],
-    [
-      "Отжимания на брусьях",
-      "Брусья",
-      "Грудь, трицепс",
-      "Из устойчивого упора слегка согните локти, опускайтесь до комфортной глубины и выжмите себя вверх.",
-      "Слишком глубокий спуск",
-      3,
-      2,
-      4,
-      120,
-    ],
-    [
-      "Упор на брусьях",
-      "Брусья",
-      "Плечевой пояс",
-      "Обопритесь на устойчивые брусья, опустите плечи, сохраняйте вертикаль.",
-      "Поднятые плечи",
-      2,
-      2,
-      10,
-      75,
-    ],
-    [
-      "Спокойная ходьба",
-      "Ходьба",
-      "Ноги",
-      "Идите в темпе, при котором легко говорить.",
-      "Слишком широкий шаг",
-      1,
-      1,
-      10,
-      20,
-    ],
-    [
-      "Быстрая ходьба",
-      "Ходьба",
-      "Ноги",
-      "Ускорьте шаги, оставляя плечи расслабленными.",
-      "Резкий старт",
-      2,
-      1,
-      15,
-      30,
-    ],
-    [
-      "Повороты корпуса",
-      "Мобильность",
-      "Корпус",
-      "Стоя, медленно поворачивайте грудную клетку в обе стороны, сохраняя таз неподвижным.",
-      "Рывки в конце движения",
-      1,
-      1,
-      8,
-      20,
-    ],
-    [
-      "Круги кистями",
-      "Мобильность",
-      "Предплечья",
-      "Плавно вращайте кисти в обе стороны.",
-      "Движение через боль",
-      1,
-      1,
-      10,
-      20,
-    ],
-  ] as [
-    string,
-    string,
-    string,
-    string,
-    string,
-    number,
-    number,
-    number,
-    number,
-  ][]
-).map(([name, gear, muscle, form, error, level, count, reps, rest]) => ({
-  name,
-  gear,
-  muscle,
-  form,
-  error,
-  level,
-  count,
-  reps,
-  rest,
-  unit:
-    gear === "Ходьба"
-      ? "мин"
-      : /Планка|Удержание|Упор/.test(name)
-        ? "сек"
-        : "повт.",
-}));
+import { activities,library } from "./library";
+export { library };
 export type Exercise = (typeof library)[number];
-export const exercise = (name: string) => library.find((e) => e.name === name);
+export const manual:Exercise[]=activities.filter(a=>!library.some(e=>e.name===a.name)).map(a=>({
+  name:a.name,gear:a.category,muscle:"Ручной выбор",level:0,count:1,reps:a.reps,rest:60,unit:a.unit,
+  form:"Техника для этого упражнения не описана. Укажи свой объём и проверь инвентарь до начала.",
+  error:"Автоматический подбор нагрузки для этого упражнения отключён.",
+}));
+export const exercise = (name: string) => library.find((e) => e.name === name)??manual.find(e=>e.name===name);
 export function available(s: State) {
   const p = s.profile.values;
   return library.filter(
@@ -267,7 +35,54 @@ export function alternatives(s: State, e: Exercise) {
         Number(a.muscle.split(",").some((m) => e.muscle.includes(m.trim()))),
     );
 }
+export type Program=NonNullable<State["settings"]["program"]>;
+export function workload(s:State,today=day()){
+  const counts=new Map<string,number>();
+  const add=(date:string,n:number)=>{if(n&&date<=today)counts.set(date,(counts.get(date)??0)+n)};
+  for(const w of s.sessions)add(w.date,w.blocks.reduce((v,b)=>v+b.sets.filter(t=>t.done).length,0));
+  for(const q of s.quick??[])add(q.date,q.count);
+  const recent=shift(today,-6),earlier=shift(today,-13);
+  let current=0,previous=0;
+  for(const [date,n] of counts)if(date>=recent)current+=n;else if(date>=earlier)previous+=n;
+  return {current,previous,today:counts.get(today)??0};
+}
+
+export function programList(s:State,config:Program,index:number){
+  const pool=available(s);
+  const warm=exercise("Круги плечами")!,end=exercise("Повороты корпуса")!;
+  const light=[warm,exercise("Круги кистями")!,end];
+  if(!config.days.includes(index))return {list:light,missing:[],title:"День отдыха"};
+  const template=config.templates.find(t=>t.day===index);
+  if(template){
+    const missing:string[]=[],list:Exercise[]=[];
+    for(const name of template.names){
+      const e=exercise(name);
+      if(!e||(e.level>0&&!pool.includes(e)))missing.push(name);else list.push(e);
+    }
+    return {list,missing,title:"Мой набор"};
+  }
+  if(config.goal==="Подвижность")return {list:light,missing:[],title:config.goal};
+  const candidates=pool.filter(e=>e.level<3&&!["Мобильность","Разминка","Ходьба"].includes(e.gear));
+  const strength=config.goal==="Сила";
+  const endurance=config.goal==="Выносливость";
+  const order=[...config.days].sort((a,b)=>a-b).indexOf(index);
+  const offset=order+s.sessions.filter(w=>w.finished&&w.date<shift(day(),-weekday(day()))).length;
+  const rotated=candidates.slice(offset%candidates.length).concat(candidates.slice(0,offset%candidates.length));
+  const recently=new Set((s.quick??[]).filter(q=>q.date===day()).map(q=>q.name));
+  const priority=(e:Exercise)=>Number(recently.has(e.name))*4+Number(strength&&e.gear==="Свой вес");
+  rotated.sort((a,b)=>priority(a)-priority(b));
+  const muscles=new Set<string>();
+  const distinct=rotated.filter(e=>{
+    const group=e.muscle.split(",")[0];
+    if(muscles.has(group))return false;
+    muscles.add(group);return true;
+  });
+  const core=[...new Set([...distinct,...rotated])].slice(0,endurance?2:3);
+  const list=endurance?[warm,exercise(s.profile.values.office?"Шаг на месте":"Быстрая ходьба")!,...core,end]:[warm,...core,end];
+  return {list,missing:[],title:config.goal};
+}
 export function plan(s: State) {
+  if(s.settings.program)return programList(s,s.settings.program,weekday(day())).list;
   const choices = available(s);
   const candidates = choices.filter(
     (e) =>
@@ -298,6 +113,7 @@ export function suggestion(s: State, e: Exercise, adapt = true) {
   let reason = previous
     ? "Сохраняем результат последнего подхода"
     : "Стартовый объём. Выберите комфортный вес.";
+  const load=adapt&&last?workload(s):undefined;
   const complete = block && block.sets.length === done.length && !block.skip;
   if (adapt) {
     if (r.rank === 2) {
@@ -317,6 +133,14 @@ export function suggestion(s: State, e: Exercise, adapt = true) {
           : !complete
             ? "не все подходы завершены"
             : "было очень тяжело");
+    } else if (e.level>0&&s.quick?.some(q=>q.date===day()&&q.name===e.name)){
+      const n=s.quick.filter(q=>q.date===day()&&q.name===e.name).reduce((a,q)=>a+q.count,0);
+      count=Math.max(1,count-n);
+      reason="Сегодня уже отмечено вне плана: "+n+" подх. Оставлен минимум один, можно пропустить.";
+    } else if(complete&&last.date<day()&&last.difficulty!<=2&&e.level>0&&
+      !["Разминка","Мобильность"].includes(e.gear)&&last.date>=shift(day(),-14)&&
+      load&&load.previous>0&&load.current>load.previous){
+      reason="За 7 дней уже больше подходов, чем за предыдущие 7. Оставляем прошлый объём.";
     } else if (
       complete &&
       last.difficulty! <= 2 &&
@@ -336,6 +160,8 @@ export function suggestion(s: State, e: Exercise, adapt = true) {
       }
     }
   }
+  if(e.level===0&&r.rank===0)reason="Ручной выбор · проверь объём перед выполнением";
+  if(last&&previous)reason+=" · "+showDate(last.date)+", "+done.length+" подх., сложность "+last.difficulty+"/5";
   const result: Block = {
     name: e.name,
     rest: e.rest,

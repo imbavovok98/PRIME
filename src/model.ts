@@ -1,3 +1,4 @@
+import {focuses} from "./library";
 import { z } from "zod";
 import Dexie from "dexie";
 export const id = () => crypto.randomUUID();
@@ -175,7 +176,7 @@ const log = daily
       "Талия",
       "Бёдра",
       "Грудь",
-      "Рука",
+      "Рука", "Шея", "Живот", "Бедро", "Голень", "Пульс",
     ]),
     amount: num(20000, 0.01),
     time,
@@ -189,7 +190,7 @@ const log = daily
         Кофе: 30,
         Прогулка: 1440,
         Вода: 20000,
-        Рука: 200,
+        Рука: 200, Шея:200, Живот:400, Бедро:200, Голень:200, Пульс:300,
         Бёдра: 400,
         Грудь: 400,
         Талия: 400,
@@ -205,6 +206,13 @@ const data = z
     settings: meta.extend({
       theme: z.enum(["light", "dark", "system"]),
       stars: z.array(label),
+      program:z.object({
+        goal:z.enum(["Общая форма","Сила","Выносливость","Подвижность"]),
+        days:z.array(z.int().min(0).max(6)).min(1).max(7).refine(a=>new Set(a).size===a.length),
+        templates:z.array(z.object({day:z.int().min(0).max(6),names:z.array(label).min(1).max(50)}))
+          .max(7).refine(a=>new Set(a.map(t=>t.day)).size===a.length)
+      }).optional(),
+      activeDays: z.int().min(1).max(7).optional(),
     }),
     schedule: meta.extend({ events: z.array(eventSchema) }),
     marks: z.array(
@@ -221,6 +229,10 @@ const data = z
     logs: z.array(log),
     recovery: z.array(recovery),
     sessions: z.array(session),
+    quick: z.array(daily.extend({name:label,reps:z.int().min(1).max(9999),count:z.int().min(1).max(12),unit:label,
+      loadKg:num(500).optional(),focus:z.enum(focuses).optional(),
+      perSet:z.array(z.int().min(1).max(9999)).min(1).max(12).optional(),
+    }).refine(q=>!q.perSet||(q.perSet.length===q.count&&q.perSet[0]===q.reps))).optional(),
     foods: z.array(
       meta.extend({
         ...nutrients.shape,
@@ -247,6 +259,7 @@ const data = z
           ...s.logs,
           ...s.recovery,
           ...s.sessions,
+          ...(s.quick ?? []),
           ...sets,
           ...s.foods,
           ...s.meals,
@@ -266,6 +279,13 @@ const data = z
     );
   }, "Нарушена целостность записей");
 export type State = z.infer<typeof data>;
+export type QuickEntry=NonNullable<State["quick"]>[number];
+export const quickValues=(q:QuickEntry)=>q.perSet??Array<number>(q.count).fill(q.reps);
+export function formatSets(values:number[]){
+  if(values.length===1)return String(values[0]);
+  const parts=values.every(n=>n===values[0])?values.length+" × "+values[0]:values.join(" + ");
+  return parts+" = "+sum(values);
+}
 export function parse(raw: unknown) {
   return data.parse(raw);
 }
@@ -330,6 +350,8 @@ export function csv(s: State) {
           (n) => +((n * f.grams) / 100).toFixed(2),
         ),
       ]);
+  for (const q of s.quick ?? [])
+    rows.push([q.date,"Упражнение",q.name,sum(quickValues(q)),q.unit+(q.loadKg?" × "+q.loadKg+" кг":"")]);
   for (const w of s.sessions)
     for (const b of w.blocks)
       for (const t of b.sets)
@@ -381,7 +403,7 @@ export const units = {
   Талия: "см",
   Бёдра: "см",
   Грудь: "см",
-  Рука: "см",
+  Рука: "см", Шея:"см", Живот:"см", Бедро:"см", Голень:"см", Пульс:"уд/мин",
 };
 export const scales = {
   quality: "Качество сна",

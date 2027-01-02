@@ -1,3 +1,8 @@
+import {Update} from "./Update";
+import {personal,newRecord,WeekGoal} from "./Results";
+import {Body} from "./Body";
+import {Tracker} from "./Tracker";
+import { Club, unlink } from "./Club";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -6,6 +11,7 @@ import {
   Utensils,
   ChartNoAxesCombined,
   UserRound,
+  Trophy,
   Plus,
   ChevronRight,
   CloudOff,
@@ -21,6 +27,7 @@ import { Nutrition, MealEditor } from "./Nutrition";
 import { Workouts } from "./Workouts";
 import { Progress } from "./Progress";
 function App() {
+  const [club,showClub]=useState(false);
   const [s, set] = useState<State | null>(),
     [page, show] = useState<Page>("Сегодня"),
     [modal, open] = useState<ReactNode>(),
@@ -55,6 +62,7 @@ function App() {
   }, [s?.settings.theme]);
   const close = () => open(null);
   function go(p: Page) {
+    showClub(false);
     show(p);
     close();
     window.scrollTo(0, 0);
@@ -73,10 +81,13 @@ function App() {
         await commit(previous, value);
         current.current = value;
         set(value);
-        if (msg) {
-          note(msg);
+        const record=typeof change==="function"&&previous&&value&&
+          (previous.quick!==value.quick||previous.sessions!==value.sessions)
+          ?newRecord(personal(previous),personal(value)):"";
+        if (msg||record) {
+          note(record?"🏆 Личный рекорд! "+record:msg??"");
           clearTimeout(timer.current);
-          timer.current = window.setTimeout(() => note(""), 2200);
+          timer.current = window.setTimeout(() => note(""), record?4300:2200);
         }
         return true;
       } catch (e) {
@@ -92,6 +103,8 @@ function App() {
   }
   async function replace(value: State | null) {
     if (!(await write(value))) return false;
+    showClub(false);
+    unlink();
     go("Сегодня");
     return true;
   }
@@ -121,20 +134,21 @@ function App() {
                 Dumbbell,
                 Utensils,
                 ChartNoAxesCombined,
-                UserRound,
+                Trophy,
               ][i];
               return (
                 <button
                   key={name}
-                  aria-current={page === name ? "page" : undefined}
-                  onClick={() => go(name)}
+                  aria-current={name==="Профиль" ? (club?"page":undefined) : page===name&&!club?"page":undefined}
+                  onClick={() => name==="Профиль"?(showClub(true),window.scrollTo(0,0)):go(name)}
                 >
                   <Icon />
-                  {name}
+                  {name==="Профиль"?"Команда":name}
                 </button>
               );
             })}
           </nav>
+          <button className="icon" aria-label="Профиль" onClick={()=>go("Профиль")}><UserRound/></button>
           <div className="sync">
             {offline ? (
               <>
@@ -151,7 +165,8 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        <div className="row title">
+        <Update/>
+        {club?<div className="row title"><h1>Команда</h1><button aria-label="Закрыть" onClick={()=>showClub(false)}>Назад</button></div>:<div className="row title">
           <div>
             <p>
               {new Date().toLocaleDateString("ru", {
@@ -173,7 +188,7 @@ function App() {
                       "Приём пищи",
                       "Вода",
                       "Вес",
-                      "Кофе",
+                      "Замеры тела",
                       "Сон",
                       "Самочувствие",
                       "Прогулка",
@@ -188,7 +203,7 @@ function App() {
                         k === "Тренировка"
                           ? go("Тренировки")
                           : open(
-                              k === "Приём пищи" ? (
+                              k === "Замеры тела" ? <Body /> : k === "Приём пищи" ? (
                                 <MealEditor />
                               ) : k === "Самочувствие" ? (
                                 <Recovery />
@@ -211,12 +226,17 @@ function App() {
             <Plus />
             Добавить
           </button>
+        </div>}
+        <Club visible={club} show={showClub} showToday={page==="Сегодня"} key={s.profile.id} />
+        <div hidden={club} style={{display:club?"none":"contents"}}>
+        <Tracker key={s.profile.id} />
+        {page==="Сегодня"&&<WeekGoal/>}
+        <div className="pageEnter" key={page}><Component /></div>
         </div>
-        <Component />
       </main>
       {modal && <Modal close={close}>{modal}</Modal>}
       {toast && !modal && (
-        <div role="status" className="toast">
+        <div role="status" key={toast} className={toast.startsWith("🏆")?"toast recordPop":"toast"}>
           {toast}
         </div>
       )}

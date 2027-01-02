@@ -25,6 +25,16 @@ jobs:
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+  steps_android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PRIME-Steps-Android14
+          path: android/PRIME-Steps.apk
+          if-no-files-found: error
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.PRIME_PAGES == 'true'
     needs: verify

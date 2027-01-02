@@ -1,3 +1,6 @@
+import {ActivityYear} from "./ActivityYear";
+import {Records} from "./Results";
+import {Body,measures} from "./Body";
 import { useState } from "react";
 import { Plus, TrendingUp, Scale } from "lucide-react";
 import {
@@ -133,6 +136,7 @@ export function Progress() {
           </button>
         ))}
       </div>
+      <ActivityYear/>
       <div className="columns">
         <div className="stack">
           <section>
@@ -231,7 +235,7 @@ export function Progress() {
           <section>
             <div className="row">
               <h2>Замеры</h2>
-              <button onClick={() => open(<LogForm kind={body} />)}>
+              <button onClick={() => open(<Body />)}>
                 <Plus />
                 Замер
               </button>
@@ -241,7 +245,7 @@ export function Progress() {
               value={body}
               onChange={(e) => measure(e.target.value as LogKind)}
             >
-              {["Талия", "Бёдра", "Грудь", "Рука"].map((k) => (
+              {[...measures,"Пульс"].map((k) => (
                 <option key={k}>{k}</option>
               ))}
             </select>
@@ -250,6 +254,7 @@ export function Progress() {
               points={logs.filter((l) => l.kind === body)}
             />
           </section>
+          <Records first={first} end={date}/>
           <section>
             <h2>Журнал</h2>
             {!logs.length && <p>За период нет записей.</p>}

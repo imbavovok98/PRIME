@@ -1,3 +1,7 @@
+import {ProgramPanel} from "./Program";
+import {FocusFilter} from "./FocusFilter";
+import {exerciseFocus,type Focus} from "./library";
+import {matchesExercise,library as catalog} from "./library";
 import { useState } from "react";
 import {
   Dumbbell,
@@ -14,6 +18,7 @@ import {
 import { type Session, showDate, fmt, stamp, now } from "./model";
 import { readiness, schedule, mark, warning } from "./engine";
 import {
+  manual,
   type Exercise,
   exercise,
   available,
@@ -34,7 +39,7 @@ function Info({ e, choose }: { e: Exercise; choose?: (e: Exercise) => void }) {
       <h2>{e.name}</h2>
       <p>
         {e.gear} · {e.muscle} ·{" "}
-        {["", "Начальный", "Средний", "Сложный"][e.level]}
+        {["Вручную", "Начальный", "Средний", "Сложный"][e.level]}
       </p>
       <b>
         {b.sets.length} × {b.sets[0].reps} {e.unit} · {fmt(b.sets[0].kg)} кг ·
@@ -372,12 +377,19 @@ export function Workouts() {
   const [adapt, set] = useState(true),
     [filter, group] = useState("Все"),
     [custom, edit] = useState<Exercise[]>();
-  const list =
-    custom ??
-    (adapt && r.rank === 2
+  const locked=adapt&&r.rank===2;
+  const list = locked
       ? [exercise("Круги кистями")!, exercise("Повороты корпуса")!]
-      : plan(s));
+      : custom ?? plan(s);
   const all = available(s);
+  const [term,search]=useState("");
+  const [goal,chooseGoal]=useState<Focus|"">("");
+  const [libraryGoal,setLibraryGoal]=useState<Focus|"">("");
+  const extra=[...catalog,...manual].filter(a=>
+    (!goal||exerciseFocus(a).includes(goal))&&
+    !list.some(b=>b.name===a.name)&&matchesExercise(a.name,a.gear,term));
+  const [extraName,selectExtra]=useState("");
+  const chosen=extra.find(a=>a.name===extraName)??extra[0];
   if (w) return <Active w={w} />;
   function add(e: Exercise) {
     if (!list.includes(e)) edit([...list, e]);
@@ -385,6 +397,7 @@ export function Workouts() {
   return (
     <div className="columns">
       <div className="stack">
+        <ProgramPanel list={list} apply={edit} reset={()=>edit(undefined)} rest={adapt&&r.rank===2} alarm={!!r.alarm} adapt={adapt}/>
         <section className="stack">
           <h2>
             <Dumbbell />
@@ -429,6 +442,7 @@ export function Workouts() {
                 </button>
                 <button
                   className="plain"
+                  disabled={locked}
                   aria-label={"Заменить " + e.name}
                   onClick={() =>
                     open(
@@ -445,6 +459,7 @@ export function Workouts() {
                 </button>
                 <button
                   className="plain"
+                  disabled={locked}
                   aria-label={"Убрать " + e.name}
                   onClick={() => edit(list.filter((_, j) => i !== j))}
                 >
@@ -453,6 +468,16 @@ export function Workouts() {
               </div>
             );
           })}
+          <details className="compare">
+            <summary>Добавить из расширенного каталога</summary>
+            <p>Для ручного выбора доступны и упражнения вне профиля. Проверь свой инвентарь. Упражнения вне профиля в автоплан не попадают.</p>
+            <FocusFilter label="Цель для плана" value={goal} change={f=>{chooseGoal(f);selectExtra("")}}/>
+            <input type="search" aria-label="Поиск для плана" value={term} onChange={e=>search(e.target.value)} placeholder="Название или группа"/>
+            {chosen?<><select aria-label="Упражнение для плана" value={chosen.name} onChange={e=>selectExtra(e.target.value)}>
+              {extra.map(a=><option key={a.name}>{a.name}</option>)}
+            </select>
+            <button disabled={locked||list.length>=50} onClick={()=>{add(chosen);search("");selectExtra("")}}>В план · {chosen.name}</button></>:<small>Нет совпадений среди доступных упражнений.</small>}
+          </details>
           {custom && (
             <button onClick={() => edit(undefined)}>Вернуть план</button>
           )}
@@ -514,8 +539,9 @@ export function Workouts() {
             </button>
           ))}
         </div>
+        <FocusFilter label="Цель в библиотеке" value={libraryGoal} change={setLibraryGoal}/>
         {all
-          .filter((e) => filter === "Все" || filter === e.gear)
+          .filter((e) => (filter === "Все" || filter === e.gear)&&(!libraryGoal||exerciseFocus(e).includes(libraryGoal)))
           .map((e) => (
             <button
               key={e.name}
@@ -525,7 +551,7 @@ export function Workouts() {
                   <Info
                     e={e}
                     choose={
-                      list.includes(e) || list.length >= 50 ? undefined : add
+                      locked || list.includes(e) || list.length >= 50 ? undefined : add
                     }
                   />,
                 )
@@ -534,7 +560,7 @@ export function Workouts() {
               <span>
                 {e.name}
                 <small>
-                  {e.muscle} · {e.gear}
+                  {e.muscle} · {e.gear} · {exerciseFocus(e).join(" / ")}
                 </small>
               </span>
               <ChevronRight />

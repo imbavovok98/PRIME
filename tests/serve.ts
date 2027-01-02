@@ -1,3 +1,4 @@
+import { club } from "../server";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
@@ -6,7 +7,9 @@ export function publishUpdate() {
   release++;
 }
 export function serve() {
-  return createServer(async (req, res) => {
+  const service=club(":memory:");
+  const server=createServer(async (req, res) => {
+    if(req.url?.startsWith("/club/"))return service.api(req,res);
     const path = req.url?.split("?")[0] ?? "";
     if (!/^\/PRIME\/(?:assets\/)?[\w.-]*$/.test(path) || path.includes("..")) {
       res.writeHead(404).end();
@@ -40,4 +43,6 @@ export function serve() {
       res.writeHead(404).end();
     }
   });
+  server.on("close",service.close);
+  return server;
 }
