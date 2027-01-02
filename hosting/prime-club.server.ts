@@ -1,3 +1,4 @@
+import {writeSteps,stepInput,preserveSteps,type StepRows} from './prime-club-steps';
 import {administer} from './prime-club-admin';
 import {joinSchema,syncSchema,validDates} from './prime-club-schema';
 
@@ -42,6 +43,25 @@ export async function handleClub(request:Request,action:'join'|'sync'|'leave') {
       return reply(data.status,data.status===200?{...data.body,token}:data.body);
     }
     const token=request.headers.get('authorization')??'';
+    if(action==='sync'&&/^[a-f0-9]{72}$/.test(token)){
+      const update=stepInput.safeParse(body);
+      if(!update.success)return reply(400);
+      const proof=await hashToken(token);
+      const since=new Date(Date.now()-30*86400000).toISOString();
+      for(let attempt=0;attempt<3;attempt++){
+        const found=await supabaseAdmin.from('prime_club_members').select('token_hash,rows,version')
+          .filter('rows->0->extras->>stepProof','eq',proof).gt('seen',since).maybeSingle();
+        if(found.error)return reply(503);
+        if(!found.data)return reply(401);
+        const m=found.data;
+        if(!writeSteps(m.rows as unknown as StepRows,proof,update.data))return reply(401);
+        const saved=await supabaseAdmin.from('prime_club_members').update({rows:m.rows,version:m.version+1})
+          .eq('token_hash',m.token_hash).eq('version',m.version).select('version');
+        if(saved.error)return reply(503);
+        if(saved.data?.length)return reply(200,{ok:true});
+      }
+      return reply(409);
+    }
     if(!/^[a-f0-9]{48}$/.test(token))return reply(401);
     if(action==='sync'&&body&&typeof body==='object'&&'manage' in body){
       const actor=await hashToken(token),since=new Date(Date.now()-30*86400000).toISOString();
@@ -65,9 +85,28 @@ export async function handleClub(request:Request,action:'join'|'sync'|'leave') {
     const parsed=body===null?null:syncSchema.safeParse(body);
     if(action==='leave' && body!==null)return reply(400);
     if(action==='sync' && parsed && (!parsed.success||!validDates(parsed.data.rows,Date.now())))return reply(400);
+    const withDevice=action==='sync'&&parsed?.success&&parsed.data.extras?.stepProof;
+    if(withDevice&&parsed?.success){
+      const actor=await hashToken(token);
+      const since=new Date(Date.now()-30*86400000).toISOString();
+      for(let attempt=0;attempt<3;attempt++){
+        const found=await supabaseAdmin.from('prime_club_members').select('rows,version')
+          .eq('token_hash',actor).gt('seen',since).maybeSingle();
+        if(found.error)return reply(503);
+        if(!found.data)return reply(401);
+        if(found.data.version>=parsed.data.version)break;
+        const steps=preserveSteps(found.data.rows as unknown as StepRows,withDevice);
+        const rows=[{...parsed.data.rows[0],extras:{...parsed.data.extras,steps}},...parsed.data.rows.slice(1)];
+        const saved=await supabaseAdmin.from('prime_club_members').update({rows,version:parsed.data.version})
+          .eq('token_hash',actor).eq('version',found.data.version).select('version');
+        if(saved.error)return reply(503);
+        if(saved.data?.length)break;
+        if(attempt===2)return reply(409);
+      }
+    }
     const result=await supabaseAdmin.rpc('prime_club_action',{
       p_action:action,p_token_hash:await hashToken(token),
-      ...(action==='sync'&&parsed?.success?{p_rows:parsed.data.extras?[{...parsed.data.rows[0],extras:parsed.data.extras},...parsed.data.rows.slice(1)]:parsed.data.rows,p_version:parsed.data.version}:{}),
+      ...(!withDevice&&action==='sync'&&parsed?.success?{p_rows:parsed.data.extras?[{...parsed.data.rows[0],extras:parsed.data.extras},...parsed.data.rows.slice(1)]:parsed.data.rows,p_version:parsed.data.version}:{}),
     });
     if(result.error)return reply(503);
     const data=result.data as {status:number;body:unknown};
@@ -76,6 +115,7 @@ export async function handleClub(request:Request,action:'join'|'sync'|'leave') {
         const first=member.rows[0];
         if(first?.extras){
           member.extras=first.extras;
+          delete member.extras.stepProof;
           delete first.extras;
           if(!first.date)member.rows.shift();
         }

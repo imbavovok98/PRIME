@@ -124,3 +124,24 @@ export function Records({first,end}:{first:string;end:string}){
     </details>
   </section>;
 }
+
+type ResultRow=ReturnType<typeof personal>[number];
+export function newRecord(before:ResultRow[],after:ResultRow[],today=day()){
+  const maxima=(rows:ResultRow[])=>{
+    const best=new Map<string,number>();
+    for(const r of rows)if(r.date<=today){
+      const key=r.name+" · "+r.unit;
+      best.set(key,Math.max(best.get(key)??0,r.best));
+    }
+    return best;
+  };
+  const old=maxima(before);
+  for(const r of after){
+    const was=old.get(r.name+" · "+r.unit);
+    if(r.date===today&&was&&r.best>was){
+      const best=maxima(after).get(r.name+" · "+r.unit)!;
+      return r.name+" · "+was+" → "+best+" "+r.unit;
+    }
+  }
+  return "";
+}

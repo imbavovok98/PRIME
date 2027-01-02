@@ -4,7 +4,11 @@ import { activities, validActivity, unitOf } from "./library";
 export type Totals={days:number;sets:number};
 export type Challenge={id:string;week:string;to:string;target:number;exercise?:string};
 export type Reaction={to:string;at:number;emoji:"🔥"|"💪"|"👏"};
+export type CommentEntry={id:string;to:string;at:number;date:string;sent:number;text:string};
+export type StepDay={date:string;count:number;source:"Health Connect"|"Apple XML"|"Вручную";updated:number};
 export type Extras={
+  steps?:StepDay[];stepProof?:string;
+  comments?:CommentEntry[];
   vote?:string;
   reactions?:Reaction[];
   totals?:{month:string;current:Totals;all:Totals};
@@ -27,9 +31,9 @@ export function snapshot(s:State, today=day()){
     const at=Math.max(...w.blocks.flatMap(b=>b.sets.filter(t=>t.done).map(t=>t.updated)));
     const complete=!!w.finished && blocks.length===w.blocks.length &&
       w.blocks.every(b=>!b.skip && b.sets.every(t=>t.done));
-    return blocks.length?[{date:w.date,at,blocks,complete}]:[];
+    return blocks.length?[{date:w.date,at,anchor:w.created,blocks,complete}]:[];
   });
-  const rows:{date:string;at:number;complete:boolean;quick?:true;blocks:{name:string;unit?:string;reps:number[]}[]}[]=[...planned,...quick];
+  const rows:{date:string;at:number;anchor?:number;complete:boolean;quick?:true;blocks:{name:string;unit?:string;reps:number[]}[]}[]=[...planned,...quick];
   return rows.sort((a,b)=>b.at-a.at).slice(0,350);
 }
 
@@ -78,19 +82,32 @@ export function duelGap(totals:Map<string,number>,me:string){
   return {mine,rival,need:rival?Math.max(0,rival[1]-mine+1):0};
 }
 
-export function victories(board:Member[],today=day()){
-  const winners=new Map<string,string[]>();
-  for(let date=monday(today);date<today;date=shift(date,1)){
+export type Win={date:string;key:string;nick:string;best:number};
+export function collectWins(board:Member[],today=day()){
+  const wins:Win[]=[];
+  for(let date=monday(today);date<=today;date=shift(date,1)){
     for(const [key,totals] of races(board,date)){
       if(totals.size<2)continue;
       const best=Math.max(...totals.values());
       const leaders=[...totals].filter(([,n])=>n===best);
-      if(leaders.length!==1)continue;
-      const nick=leaders[0][0];
-      const list=winners.get(nick)??[];
-      list.push(date.slice(8)+"."+date.slice(5,7)+" · "+key+" · "+best);
-      winners.set(nick,list);
+      if(leaders.length===1)wins.push({date,key,nick:leaders[0][0],best});
     }
+  }
+  return wins;
+}
+
+export function mergeWins(old:Win[],board:Member[],today=day()){
+  const cutoff=shift(today,-90),start=monday(today);
+  return old.filter(w=>w.date>=cutoff&&w.date<start).concat(collectWins(board,today));
+}
+
+export function victories(board:Member[],today=day()){
+  const winners=new Map<string,string[]>();
+  for(const {date,key,nick,best} of collectWins(board,today)){
+    if(date===today)continue;
+    const list=winners.get(nick)??[];
+    list.push(date.slice(8)+"."+date.slice(5,7)+" · "+key+" · "+best);
+    winners.set(nick,list);
   }
   return winners;
 }
@@ -106,4 +123,27 @@ export function level(days:number,sets:number){
   const levels=[[0,"Новичок"],[30,"Боец"],[75,"Атлет"],[125,"Мастер"],[200,"Чемпион"],[300,"Легенда"]] as const;
   const index=levels.filter(([min])=>xp>=min).length-1;
   return {xp,title:levels[index][1],next:levels[index+1],number:index+1};
+}
+
+export function dailyRivals(board:Member[],me:string,today=day()){
+  return [...races(board,today)].flatMap(([key,totals])=>{
+    const {mine,rival,need}=duelGap(totals,me);
+    return rival&&rival[1]>mine?[{key,mine,nick:rival[0],value:rival[1],need}]:[];
+  }).sort((a,b)=>Number(b.mine>0)-Number(a.mine>0)||a.key.localeCompare(b.key,"ru"));
+}
+
+export function podium(board:ReturnType<typeof ranking>){
+  const ranked=board.filter(m=>m.points>0).sort((a,b)=>b.points-a.points);
+  return [1,2,3].map(place=>ranked.filter(m=>ranked.findIndex(r=>r.points===m.points)+1===place));
+}
+
+export function weekSeries(board:Member[],metric:string,today=day()){
+  const start=monday(today);
+  return Array.from({length:7},(_,i)=>{
+    const date=shift(start,i);
+    if(date>today)return null;
+    if(metric)return races(board,date).get(metric)??new Map<string,number>();
+    return new Map(board.map(m=>[m.nick,m.rows.filter(r=>r.date===date)
+      .reduce((n,r)=>n+r.blocks.reduce((v,b)=>v+b.reps.length,0),0)]));
+  });
 }

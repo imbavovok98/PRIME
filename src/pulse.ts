@@ -31,3 +31,29 @@ export async function applePulse(file:Blob,start:string,end:string){
   }finally{reader.releaseLock()}
   return [...result.values()].sort((a,b)=>a.date.localeCompare(b.date));
 }
+
+export async function appleSteps(file:Blob,start:string,end:string){
+  const reader=file.stream().getReader(),decoder=new TextDecoder();
+  const sources=new Map<string,Map<string,number>>();
+  let buffer="";
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      buffer+=decoder.decode(value,{stream:true});
+      const parts=buffer.split(">");
+      buffer=parts.pop()!.slice(-8192);
+      for(const row of parts){
+        if(!row.includes("<Record ")||!row.includes('type="HKQuantityTypeIdentifierStepCount"'))continue;
+        const date=row.match(/\bstartDate="(\d{4}-\d\d-\d\d) /)?.[1];
+        const source=row.match(/\bsourceName="([^"]+)"/)?.[1]??"Здоровье";
+        const n=Number(row.match(/\bvalue="([\d.]+)"/)?.[1]);
+        if(!date||date<start||date>end||new Date(date+"T12:00Z").toJSON()?.slice(0,10)!==date||!Number.isInteger(n)||n<0)continue;
+        const dates=sources.get(source)??new Map<string,number>();
+        dates.set(date,(dates.get(date)??0)+n);
+        sources.set(source,dates);
+      }
+    }
+  }finally{reader.releaseLock()}
+  return sources;
+}

@@ -1,5 +1,5 @@
 import {Update} from "./Update";
-import {WeekGoal} from "./Results";
+import {personal,newRecord,WeekGoal} from "./Results";
 import {Body} from "./Body";
 import {Tracker} from "./Tracker";
 import { Club, unlink } from "./Club";
@@ -81,10 +81,13 @@ function App() {
         await commit(previous, value);
         current.current = value;
         set(value);
-        if (msg) {
-          note(msg);
+        const record=typeof change==="function"&&previous&&value&&
+          (previous.quick!==value.quick||previous.sessions!==value.sessions)
+          ?newRecord(personal(previous),personal(value)):"";
+        if (msg||record) {
+          note(record?"🏆 Личный рекорд! "+record:msg??"");
           clearTimeout(timer.current);
-          timer.current = window.setTimeout(() => note(""), 2200);
+          timer.current = window.setTimeout(() => note(""), record?4300:2200);
         }
         return true;
       } catch (e) {
@@ -233,7 +236,7 @@ function App() {
       </main>
       {modal && <Modal close={close}>{modal}</Modal>}
       {toast && !modal && (
-        <div role="status" className="toast">
+        <div role="status" key={toast} className={toast.startsWith("🏆")?"toast recordPop":"toast"}>
           {toast}
         </div>
       )}

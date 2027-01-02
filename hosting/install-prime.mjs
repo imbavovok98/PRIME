@@ -13,6 +13,10 @@ const inputs=[
   "src/Progress.tsx",
   "src/Club.tsx",
   "src/League.tsx",
+  "src/Steps.tsx",
+  "src/Season.tsx",
+  "src/Tracker.tsx",
+  "src/pulse.ts",
   "src/Update.tsx",
   "src/Management.tsx",
   "src/engine.ts",
@@ -28,6 +32,7 @@ const inputs=[
   "src/Workouts.tsx"
 ];
 const destinations=inputs.map(p=>[p,'vendor/prime/'+p]);
+destinations.push(['hosting/prime-club-steps.ts','src/lib/prime-club-steps.ts']);
 destinations.push(['hosting/prime-update.html','public/prime-update.html'],['hosting/prime-update.js','public/prime-update.js']);
 destinations.push(['hosting/prime-club-admin.ts','src/lib/prime-club-admin.ts']);
 destinations.push(['hosting/prime-club.server.ts','src/lib/prime-club.server.ts']);

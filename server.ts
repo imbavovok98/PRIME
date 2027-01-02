@@ -1,3 +1,4 @@
+import {writeSteps,stepInput,preserveSteps} from "./hosting/prime-club-steps.ts";
 import {administer} from "./hosting/prime-club-admin.ts";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { DatabaseSync } from "node:sqlite";
@@ -11,7 +12,7 @@ import { validActivity,activities } from "./src/library.ts";
 const secret = () => randomBytes(24).toString("hex");
 const hash = (value:string) => createHash("sha256").update(value).digest("hex");
 const entry = z.strictObject({
-  date:z.iso.date(), at:z.int().positive(), complete:z.boolean(), quick:z.literal(true).optional(),
+  date:z.iso.date(), at:z.int().positive(), anchor:z.int().positive().optional(), complete:z.boolean(), quick:z.literal(true).optional(),
   blocks:z.array(z.strictObject({
     name:z.string().min(1).max(80),unit:z.string().max(8).optional(),
     reps:z.array(z.int().min(1).max(9999)).min(1).max(12),
@@ -27,6 +28,10 @@ const extras=z.strictObject({
   challenge:z.strictObject({id:z.uuid(),week:z.iso.date(),to:z.string().regex(/^[\p{L}\d _.-]{1,22}$/u),target:z.int().min(1).max(1000000),exercise:z.string().max(80).refine(n=>activities.some(a=>a.name===n)).optional()}).optional(),
   accepted:z.uuid().optional(),
   vote:z.string().regex(/^[a-f0-9]{32}$/).optional(),
+  stepProof:z.string().regex(/^[0-9a-f]{64}$/).optional(),
+  steps:z.array(z.strictObject({date:z.iso.date(),count:z.int().min(0).max(250000),source:z.enum(["Apple XML","Вручную"]),updated:z.int().positive()})).max(7).optional(),
+  comments:z.array(z.strictObject({id:z.uuid(),to:z.string().min(1).max(22),at:z.int().positive(),
+    date:z.iso.date(),sent:z.int().positive(),text:z.string().trim().min(1).max(160)})).max(40).optional(),
   reactions:z.array(z.strictObject({to:z.string().min(1).max(22),at:z.int().positive(),emoji:z.enum(["🔥","💪","👏"])})).max(100).optional(),
 });
 const sync = z.strictObject({rows:z.array(entry).max(350),extras:extras.optional(), version:z.int().positive()});
@@ -66,7 +71,16 @@ export function club(file:string) {
         return reply(200,{token,code:room,nick});
       }
       const key=hash(req.headers.authorization??"");
-      const user=db.prepare("SELECT room FROM members WHERE token=?").get(key);
+      if(req.url==="/club/sync"&&/^[a-f0-9]{72}$/.test(req.headers.authorization??"")){
+        const update=stepInput.parse(body);
+        const account=db.prepare("SELECT token,data FROM members WHERE json_extract(data,'$[0].extras.stepProof')=? AND seen>?").get(key,now-30*86400000);
+        if(!account)return reply(401);
+        const rows=JSON.parse(String(account.data));
+        if(!writeSteps(rows,key,update))return reply(401);
+        db.prepare("UPDATE members SET data=? WHERE token=?").run(JSON.stringify(rows),account.token);
+        return reply(200,{ok:true});
+      }
+      const user=db.prepare("SELECT room,data FROM members WHERE token=?").get(key);
       if(!user)return reply(401);
       if(req.url==="/club/leave"){
         db.prepare("DELETE FROM members WHERE token=?").run(key);
@@ -84,14 +98,15 @@ export function club(file:string) {
         const {rows,version,extras:extra}=sync.parse(body);
         if(rows.some(r=>Math.abs(Date.parse(r.date+"T12:00Z")-now)>8*86400000 ||
           Math.abs(r.at-Date.parse(r.date+"T12:00Z"))>86400000 || r.at>now+300000))return reply(400);
+        const preserved=extra?.stepProof?{...extra,steps:preserveSteps(JSON.parse(String(user.data)),extra.stepProof)}:extra;
         db.prepare("UPDATE members SET data=?,version=?,seen=? WHERE token=? AND version<?")
-          .run(JSON.stringify(extra?[{...rows[0],extras:extra},...rows.slice(1)]:rows),version,now,key,version);
+          .run(JSON.stringify(preserved?[{...rows[0],extras:preserved},...rows.slice(1)]:rows),version,now,key,version);
       }
       const members=db.prepare("SELECT nick,data FROM members WHERE room=?").all(user.room);
       reply(200,members.map(m=>{
         const rows=JSON.parse(String(m.data));
         const extra=rows[0]?.extras;
-        if(extra){delete rows[0].extras;if(!rows[0].date)rows.shift()}
+        if(extra){delete extra.stepProof;delete rows[0].extras;if(!rows[0].date)rows.shift()}
         return {nick:m.nick,rows,extras:extra};
       }));
     } catch { reply(400) }

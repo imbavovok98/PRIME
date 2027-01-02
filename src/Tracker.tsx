@@ -72,7 +72,7 @@ export function Tracker(){
   return <details className="tracker">
     <summary>Браслет · {live?live.amount+" уд/мин":"Пульс"}</summary>
     <div className="stack">
-      <small>Только для тебя · журнал и график в «Прогрессе». Одна запись в минуту.</small>
+      <small>Здесь подключается только пульс. Для шагов открой «Команда → Шаги». Пульс остаётся в личном журнале.</small>
       {radio?<><small>Включи трансляцию пульса по Bluetooth на браслете. Оставь PRIME открытым.</small>
         <button onClick={()=>active?stop("Отключено"):void connect()}>{active?"Отключить":"Подключить браслет"}</button></>:<small>Для прямой связи нужен браузер с Web Bluetooth и HTTPS. На iPhone доступен импорт ниже.</small>}
       {status&&<small>{status}</small>}

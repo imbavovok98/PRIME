@@ -1,3 +1,6 @@
+import {Season,Missions,Thread,Chase} from "./Season";
+import {Steps} from "./Steps";
+import {mergeWins,type Win} from "./score";
 import {Management} from "./Management";
 import {Arena} from "./Arena";
 import {League} from "./League";
@@ -12,11 +15,17 @@ import { Quick } from "./Quick";
 import { ranking,monday,snapshot,type Member } from "./score";
 
 type Login={nick:string;code:string;token:string;prefs?:Extras;alerts?:boolean};
-const key="prime.club.v1";
+const key="prime.club.v1",archive="prime.victories.v1";
+function getWins(code?:string):Win[]{
+  try{
+    const stored=JSON.parse(localStorage.getItem(archive)||"null");
+    return stored&&stored.code===code&&Array.isArray(stored.rows)?stored.rows:[];
+  }catch{return []}
+}
 function login():Login|null{
   try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}
 }
-export function unlink(){try{localStorage.removeItem(key);window.dispatchEvent(new Event("clubreset"))}catch{return}}
+export function unlink(){try{localStorage.removeItem(archive);localStorage.removeItem(key);window.dispatchEvent(new Event("clubreset"))}catch{return}}
 
 async function call<T>(action:string,body:unknown,token=""):Promise<T>{
   const r=await fetch((import.meta.env.BASE_URL==="/prime/"?"/api/prime-club/":"/club/")+action,{method:"POST",cache:"no-store",redirect:"error",
@@ -35,6 +44,8 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   const [user,setUser]=useState(login),[members,setMembers]=useState<Member[]>([]),
     [person,filter]=useState(""),[busy,wait]=useState(false),[error,fail]=useState(""),
     [nick,name]=useState(""),[code,invite]=useState(""),[status,info]=useState("");
+  const [history,remember]=useState<Win[]>(()=>getWins(login()?.code));
+  const [alertsLog,append]=useState<string[]>([]);
   const previous=useRef<{token:string;members:Member[]}|null>(null);
   const [notice,announce]=useState("");
   function update(prefs:Extras,alerts=user?.alerts){
@@ -50,7 +61,10 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   const [expired,expire]=useState(false);
   useEffect(()=>{expire(false)},[adminToken]);
   useEffect(()=>{
-    function refresh(){setUser(login());setMembers([])}
+    function refresh(e:Event){
+      if(e instanceof StorageEvent&&e.key!==key&&e.key!==null)return;
+      const next=login();setUser(next);setMembers([]);remember(getWins(next?.code));append([]);announce("");
+    }
     window.addEventListener("storage",refresh);
     window.addEventListener("clubreset",refresh);
     return ()=>{ window.removeEventListener("storage",refresh); window.removeEventListener("clubreset",refresh) };
@@ -70,15 +84,23 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         const rows=snapshot(current);
         const extras:Extras={
           challenge,accepted:prefs.accepted,vote:prefs.vote,
+          comments:prefs.comments?.filter(c=>c.date>=start&&c.date<=today),
+          stepProof:prefs.stepProof,steps:prefs.stepProof?undefined:prefs.steps?.filter(x=>x.date>=start&&x.date<=today),
           reactions:prefs.reactions?.filter(r=>r.at>=Date.parse(start+"T00:00:00")-86400000),
           totals:prefs.totals?activityStats(personal(current),today).totals:undefined
         };
-        const payload={rows,...(challenge||extras.accepted||extras.totals||extras.vote||extras.reactions?.length?{extras}:{})};
+        const payload={rows,...(challenge||extras.accepted||extras.totals||extras.vote||extras.comments?.length||extras.stepProof||extras.steps?.length||extras.reactions?.length?{extras}:{})};
         const data=JSON.stringify(payload);
         const result=await call<Member[]>("sync",data===sent?null:{...payload,version},token);
         if(stopped)return;
         expire(false);
         sent=data;
+        const wins=mergeWins(getWins(user!.code),result,today);
+        remember(wins);
+        try{
+          const data=JSON.stringify({code:user!.code,rows:wins});
+          if(localStorage.getItem(archive)!==data)localStorage.setItem(archive,data);
+        }catch{fail("Архив побед не сохранён на устройстве")}
         const last=previous.current;
         if(alerts&&last?.token===token){
           const updates:string[]=[];
@@ -95,6 +117,8 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
             const old=last.members.find(a=>a.nick===m.nick);
             if(m.extras?.reactions?.some(r=>r.to===me&&!old?.extras?.reactions?.some(o=>o.to===me&&o.at===r.at&&o.emoji===r.emoji)))
               updates.push(m.nick+" реагирует на твою отметку");
+            if(m.extras?.comments?.some(c=>c.to===me&&!old?.extras?.comments?.some(o=>o.id===c.id)))
+              updates.push(m.nick+" оставил комментарий");
             const c=m.extras?.challenge;
             if(c?.to===me&&c.week===start&&c.id!==old?.extras?.challenge?.id)updates.push(m.nick+" вызывает на дуэль");
             if(challenge&&challenge.to===m.nick&&m.extras?.accepted===challenge.id&&old?.extras?.accepted!==challenge.id)
@@ -103,14 +127,18 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
             const row=m.rows[0];
             if(row&&row.at>at)updates.push(m.nick+" · "+row.blocks.map(b=>b.name+" "+b.reps.join("+")+" "+unitOf(b)).join(", "));
           }
-          if(updates.length)announce(updates.join(" • "));
+          if(updates.length){
+            announce(updates[0]+(updates.length>1?" · ещё "+(updates.length-1):""));
+            const time=new Date().toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});
+            append(items=>[...updates.map(t=>time+" · "+t),...items].slice(0,20));
+          }
         }
         previous.current={token,members:result};
         setMembers(result);
         info("Обновлено в "+new Date().toLocaleTimeString("ru"));
       }catch(e){
         if(!stopped&&e instanceof Error&&e.message.startsWith("Срок")){
-          expire(true);setMembers([]);announce("");info("Доступ к клубу завершён. Дневник сохранён.");
+          expire(true);setMembers([]);announce("");remember([]);append([]);info("Доступ к клубу завершён. Дневник сохранён.");
         }else if(!stopped)info("Нет связи · повторим автоматически");
       }finally{running=false}
     }
@@ -138,7 +166,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   const banner=user?.alerts&&notice?<button className="clubLink" aria-live="polite" onClick={()=>announce("")}>{notice} · Скрыть</button>:null;
   return <>
     {visible&&user&&!expired&&<div className="teamNav wrap">
-      {[["race","Гонка"],["duels","Дуэли"],["roster","Состав"],["feed","Лента"],["management","Управление"]].map(([id,label])=>
+      {[["race","Гонка"],["steps","Шаги"],["missions","Задания"],["season","Сравнение"],["hall","Зал славы"],["duels","Дуэли"],["roster","Состав"],["feed","Лента"],["management","Управление"]].map(([id,label])=>
         <button key={id} onClick={()=>{
           const el=document.getElementById(id);
           if(el instanceof HTMLDetailsElement)el.open=true;
@@ -147,13 +175,13 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
     </div>}
     {!visible&&banner}
     <Quick shared={!!user} showToday={showToday&&!visible} confirmed={mine?.rows} status={status}
-      arena={visible&&user&&!expired?answer=><Arena board={board} me={user.nick} answer={answer}/>:undefined}/>
+      arena={visible&&user&&!expired?answer=><Arena board={board} me={user.nick} answer={answer}/>:!visible&&showToday&&user&&!expired?answer=><Chase board={board} me={user.nick} answer={answer}/>:undefined}/>
     {!visible&&<button className="clubLink" onClick={()=>{show(true);window.scrollTo(0,0)}} aria-label="Клуб">
       <Trophy/> Клуб <span>{mine?"№ "+place(mine.points)+" · "+mine.points+" очк.":"Соревнование недели"}</span><ChevronRight/>
     </button>}
     {visible&&<div className="teamPage stack">
       <section className="stack">
-      <div className="row"><h2>Клуб</h2><small>PRIME 3.1</small></div>
+      <div className="row"><h2>Клуб</h2><small>PRIME 3.2</small></div>
       <details><summary>Как начисляются очки</summary><p>{showDate(start)} — {showDate(shift(start,6))} · За день с подходами или отдельными упражнениями +1. За полностью выполненный и сохранённый план ещё +10 один раз в день, максимум трижды за неделю. При равенстве делим место.</p></details>
       {expired?<><p>{status}</p><button onClick={reset}>Вернуться ко входу</button></>:!user?<form className="stack" onSubmit={e=>{
         e.preventDefault();
@@ -178,10 +206,19 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           choose={vote=>update({...user.prefs,vote})}
           removed={nick=>{setMembers(ms=>ms.filter(m=>m.nick!==nick));filter("");info("Участник исключён")}}/>
         {banner}
+        {user.alerts&&<details><summary>Уведомления сеанса · {alertsLog.length}</summary>
+          {alertsLog.length?alertsLog.map((x,i)=><p key={i}>{x}</p>):<p>Здесь появятся обгоны, вызовы и реакции.</p>}
+        </details>}
         <label className="inline"><input type="checkbox" checked={!!user.alerts} onChange={e=>update(user.prefs??{},e.target.checked)}/>Уведомления в открытом PRIME</label>
         </>}
       </section>
-      {user&&!expired&&<div className="teamGrid"><section className="stack">
+      {user&&!expired&&<>
+        <div className="teamGrid">
+          <Steps key={user.token} board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
+          <Missions mine={mine}/>
+        </div>
+        <Season board={board} me={user.nick} history={history}/>
+        <div className="teamGrid"><section className="stack">
         <League board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
         <Board board={board} me={user.nick}/>
       </section><section className="stack">
@@ -191,7 +228,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           {board.map(m=><option key={m.nick}>{m.nick}</option>)}
         </select>
         {!feed.some(r=>!person||r.nick===person)&&<p>Пока нет отметок.</p>}
-        {feed.filter(r=>!person||r.nick===person).map((r,i)=><div className="notice" key={i}>
+        {feed.filter(r=>!person||r.nick===person).map(r=><div className="notice" key={JSON.stringify([r.nick,r.date,r.anchor??r.at])}>
           <b>{r.nick} · {r.date===today?"Сегодня":showDate(r.date)} · {new Date(r.at).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})}</b>
           <small>{r.quick?"Вне плана":r.complete?"План выполнен":"Часть тренировки"}</small>
           {r.blocks.map((b,j)=><div key={j}>{b.name} · {r.quick?formatSets(b.reps):b.reps.join(" + ")} {unitOf(b)}</div>)}
@@ -209,13 +246,14 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
                 }}>{emoji} {fans.length||""}</button>;
             })}
           </div>
+          <Thread board={board} me={user.nick} to={r.nick} at={r.anchor??r.at} date={r.date} prefs={user.prefs??{}} change={update}/>
         </div>)}
         <button disabled={busy} onClick={()=>act(async()=>{
           if(!confirm("Удалить свои результаты из клуба и выйти?"))return;
           try{await call("leave",null,user.token)}catch(e){if(!(e instanceof Error&&e.message.startsWith("Срок")))throw e}
           reset();
         })}>Выйти из клуба</button>
-      </section></div>}
+      </section></div></>}
       {error&&<p role="alert">{error}</p>}
     </div>}
   </>;
