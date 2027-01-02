@@ -1,3 +1,5 @@
+import {FocusFilter} from "./FocusFilter";
+import {exerciseFocus,focuses,type Focus} from "./library";
 import type {Member} from "./score";
 import {useState} from "react";
 import {Plus} from "lucide-react";
@@ -12,12 +14,13 @@ export function Quick({shared,showToday,confirmed,status}:{
   const [visible,show]=useState(false),[busy,wait]=useState(false);
   const history=[...(s.quick??[])].reverse();
   const personal=history.filter(q=>validActivity(q.name,q.unit)&&!activities.some(a=>a.name===q.name));
-  const choices=[...activities,...[...new Map(personal.map(q=>[q.name,{name:q.name,unit:q.unit,reps:q.reps,category:"Мои"}])).values()]];
+  const choices=[...activities,...[...new Map(personal.map(q=>[q.name,{name:q.name,unit:q.unit,reps:q.reps,category:"Мои",focus:personal.find(x=>x.name===q.name)?.focus}])).values()]];
   const [name,pick]=useState(history[0]?.name??"Отжимания");
   const [search,query]=useState(""),[category,group]=useState("Все");
   const [own,custom]=useState(false),[title,rename]=useState(""),[unit,measure]=useState("повт.");
+  const [focus,goal]=useState<Focus|"">("");
   const matches=choices.filter(a=>(category==="Все"||a.category===category)&&
-    matchesExercise(a.name,a.category,search));
+    (!focus||exerciseFocus(a).includes(focus))&&matchesExercise(a.name,a.category,search));
   const selected=matches.find(a=>a.name===name)??matches[0];
   const item=own?{name:title.trim().replace(/\s+/g," "),unit}:selected??{name:"",unit:"повт."};
   const duplicate=own&&choices.find(a=>normalize(a.name)===normalize(item.name));
@@ -29,7 +32,7 @@ export function Quick({shared,showToday,confirmed,status}:{
   const countNumber=Number(count);
   const values=individual?.map(Number)??(Number.isInteger(countNumber)&&countNumber>0&&countNumber<=12?Array<number>(countNumber).fill(Number(amount)):[]);
   const ready=allowed&&values.length>0&&values.every(n=>Number.isInteger(n)&&n>=1&&n<=9999);
-  function close(){weigh("");show(false);edit(null);split(null);custom(false);query("");group("Все");rename("");sets("1")}
+  function close(){weigh("");show(false);edit(null);split(null);custom(false);query("");group("Все");goal("");rename("");sets("1")}
   function loadEntry(q:QuickEntry,correct:boolean){
     choose(q.name);weigh(q.loadKg?String(q.loadKg):"");sets(String(q.count));change(String(q.reps));
     split(q.perSet?.map(String)??null);edit(correct?q:null);show(true);
@@ -38,7 +41,7 @@ export function Quick({shared,showToday,confirmed,status}:{
     weigh("");split(null);
     const a=choices.find(x=>x.name===next);
     if(!a)return;
-    custom(false);query("");group("Все");pick(a.name);change(String(a.reps));sets("1");
+    custom(false);query("");group("Все");goal("");pick(a.name);change(String(a.reps));sets("1");
   }
   const [all,expand]=useState(false);
   const today=day();
@@ -74,7 +77,7 @@ export function Quick({shared,showToday,confirmed,status}:{
         if(busy||!ready)return;
         wait(true);
         const ok=await save(d=>{
-          const fields={loadKg:item.unit==="повт."&&Number(weight)>0?Number(weight):undefined,name:item.name,unit:item.unit,reps:values[0],count:values.length,perSet:individual?values:undefined};
+          const fields={focus:own?focus||undefined:selected&&"focus" in selected?selected.focus:undefined,loadKg:item.unit==="повт."&&Number(weight)>0?Number(weight):undefined,name:item.name,unit:item.unit,reps:values[0],count:values.length,perSet:individual?values:undefined};
           if(editing){
             const entry=d.quick?.find(q=>q.id===editing.id);
             if(!entry)throw Error("Запись удалена");
@@ -91,10 +94,12 @@ export function Quick({shared,showToday,confirmed,status}:{
         {own?<>
           <label>Название упражнения<input required maxLength={60} value={title} placeholder="Например, тяга саней" onChange={e=>rename(e.target.value)}/></label>
           <label>Единица измерения<select value={unit} onChange={e=>measure(e.target.value)}>{unitsQuick.map(u=><option key={u}>{u}</option>)}</select></label>
+          <label>Цель упражнения<select value={focus} onChange={e=>goal(e.target.value as Focus|"")}><option value="">По единице измерения</option>{focuses.map(f=><option key={f}>{f}</option>)}</select></label>
           {duplicate?<button type="button" onClick={()=>choose(duplicate.name)}>Уже есть · выбрать «{duplicate.name}»</button>:
             <small>{title&&!validName(item.name)?"Начни с буквы или цифры. Убери специальные символы.":"После сохранения ищи упражнение в группе «Мои». Название будет видно клубу."}</small>}
         </>:<>
           {!editing&&history.length>0&&<div className="wrap">{[...new Set(history.map(q=>q.name))].slice(0,3).map(n=><button className="link" type="button" key={n} onClick={()=>choose(n)}>{n}</button>)}</div>}
+          <FocusFilter label="Цель быстрой отметки" value={focus} change={f=>{goal(f);pick("");weigh("");change("");sets("1");split(null)}}/>
           <input type="search" aria-label="Поиск упражнения" placeholder="Найти упражнение" value={search} onChange={e=>{query(e.target.value);pick("");weigh("");change("");sets("1");split(null)}}/>
           <select aria-label="Группа упражнений" value={category} onChange={e=>{group(e.target.value);pick("");weigh("");change("");sets("1");split(null)}}>
             {["Все",...new Set(choices.map(a=>a.category))].map(g=><option key={g}>{g}</option>)}

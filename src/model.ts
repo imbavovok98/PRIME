@@ -1,3 +1,4 @@
+import {focuses} from "./library";
 import { z } from "zod";
 import Dexie from "dexie";
 export const id = () => crypto.randomUUID();
@@ -223,7 +224,7 @@ const data = z
     recovery: z.array(recovery),
     sessions: z.array(session),
     quick: z.array(daily.extend({name:label,reps:z.int().min(1).max(9999),count:z.int().min(1).max(12),unit:label,
-      loadKg:num(500).optional(),
+      loadKg:num(500).optional(),focus:z.enum(focuses).optional(),
       perSet:z.array(z.int().min(1).max(9999)).min(1).max(12).optional(),
     }).refine(q=>!q.perSet||(q.perSet.length===q.count&&q.perSet[0]===q.reps))).optional(),
     foods: z.array(

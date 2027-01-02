@@ -330,3 +330,13 @@ it("Блин · поиск, ручной план и обмен с клубом"
   s.sessions.push(w);
   expect(snapshot(parse(s))[0].blocks.map(b=>b.name)).toEqual(added.map(e=>e.name));
 });
+
+import {exerciseFocus} from "../src/library";
+it("Фильтры охватывают весь каталог и сохраняют цель своей отметки",()=>{
+  expect(activities).toHaveLength(188);
+  for(const a of activities)expect(exerciseFocus(a).length).toBeGreaterThan(0);
+  expect(exerciseFocus({name:"Спринт",unit:"м"})).toEqual(["Скорость"]);
+  const s=fresh();
+  s.quick=[{...stamp(),name:"Тяга саней",date:day(),unit:"м",count:1,reps:15,focus:"Сила"}];
+  expect(exerciseFocus(parse(s).quick![0])).toEqual(["Сила"]);
+});

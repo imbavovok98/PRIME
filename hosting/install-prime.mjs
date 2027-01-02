@@ -13,6 +13,7 @@ const inputs=[
   "src/Progress.tsx",
   "src/Club.tsx",
   "src/League.tsx",
+  "src/FocusFilter.tsx",
   "src/main.tsx",
   "src/style.css",
   "src/Barcode.tsx",

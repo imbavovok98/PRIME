@@ -1,3 +1,5 @@
+import {FocusFilter} from "./FocusFilter";
+import {exerciseFocus,type Focus} from "./library";
 import {matchesExercise,library as catalog} from "./library";
 import { useState } from "react";
 import {
@@ -381,7 +383,10 @@ export function Workouts() {
       : plan(s));
   const all = available(s);
   const [term,search]=useState("");
-  const extra=[...catalog.filter(a=>a.gear==="Блин"),...manual].filter(a=>
+  const [goal,chooseGoal]=useState<Focus|"">("");
+  const [libraryGoal,setLibraryGoal]=useState<Focus|"">("");
+  const extra=[...catalog,...manual].filter(a=>
+    (!goal||exerciseFocus(a).includes(goal))&&
     !list.some(b=>b.name===a.name)&&matchesExercise(a.name,a.gear,term));
   const [extraName,selectExtra]=useState("");
   const chosen=extra.find(a=>a.name===extraName)??extra[0];
@@ -463,6 +468,7 @@ export function Workouts() {
           <details className="compare">
             <summary>Добавить из расширенного каталога</summary>
             <p>Для ручного выбора доступны и упражнения вне профиля. Проверь свой инвентарь. Упражнения вне профиля в автоплан не попадают.</p>
+            <FocusFilter label="Цель для плана" value={goal} change={f=>{chooseGoal(f);selectExtra("")}}/>
             <input type="search" aria-label="Поиск для плана" value={term} onChange={e=>search(e.target.value)} placeholder="Название или группа"/>
             {chosen?<><select aria-label="Упражнение для плана" value={chosen.name} onChange={e=>selectExtra(e.target.value)}>
               {extra.map(a=><option key={a.name}>{a.name}</option>)}
@@ -530,8 +536,9 @@ export function Workouts() {
             </button>
           ))}
         </div>
+        <FocusFilter label="Цель в библиотеке" value={libraryGoal} change={setLibraryGoal}/>
         {all
-          .filter((e) => filter === "Все" || filter === e.gear)
+          .filter((e) => (filter === "Все" || filter === e.gear)&&(!libraryGoal||exerciseFocus(e).includes(libraryGoal)))
           .map((e) => (
             <button
               key={e.name}
@@ -550,7 +557,7 @@ export function Workouts() {
               <span>
                 {e.name}
                 <small>
-                  {e.muscle} · {e.gear}
+                  {e.muscle} · {e.gear} · {exerciseFocus(e).join(" / ")}
                 </small>
               </span>
               <ChevronRight />
