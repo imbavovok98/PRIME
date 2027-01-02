@@ -531,3 +531,15 @@ test("Блин · быстрый толчок и вращения в плане"
   await set(p,"Поиск для плана","приседания с блином");
   await expect(btn(p,"В план · Присед с блином")).toBeVisible();
 });
+
+test("Обновление PRIME по кнопке сохраняет записи",async({page:p,browserName})=>{
+  test.skip(browserName!=="chromium","Проверка обновления service worker в Chromium");
+  await setup(p);
+  await btn(p,"Вода +250 мл").click();
+  await expect(p.getByRole("status")).toBeVisible();
+  await p.evaluate(async()=>{await navigator.serviceWorker.ready});
+  publishUpdate();
+  p.once("dialog",d=>d.accept());
+  await Promise.all([p.waitForEvent("load",{timeout:20000}),btn(p,"Обновить PRIME").click()]);
+  await expect(p.locator(".metrics")).toContainText("250");
+});

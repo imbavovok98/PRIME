@@ -1194,5 +1194,4 @@ dialog details summary, section details summary {cursor:pointer}
   .pageEnter,.teamPage,.race,dialog[open],details[open]>:not(summary){animation:primeIn .18s ease-out}
   .rankBadge,.rankCard strong,.reactions button[aria-pressed=true]{animation:primePop .28s ease-out}
   .teamNav button:active,.primary:active{transform:scale(.97)}
-  html{scroll-behavior:smooth}
 }

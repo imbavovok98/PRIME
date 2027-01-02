@@ -28,6 +28,7 @@ const inputs=[
   "src/Workouts.tsx"
 ];
 const destinations=inputs.map(p=>[p,'vendor/prime/'+p]);
+destinations.push(['hosting/prime-update.html','public/prime-update.html'],['hosting/prime-update.js','public/prime-update.js']);
 destinations.push(['hosting/prime-club-admin.ts','src/lib/prime-club-admin.ts']);
 destinations.push(['hosting/prime-club.server.ts','src/lib/prime-club.server.ts']);
 destinations.push(['hosting/prime-club-schema.ts','src/lib/prime-club-schema.ts']);

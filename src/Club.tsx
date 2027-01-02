@@ -142,7 +142,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         <button key={id} onClick={()=>{
           const el=document.getElementById(id);
           if(el instanceof HTMLDetailsElement)el.open=true;
-          el?.scrollIntoView({block:"start"});
+          el?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
         }}>{label}</button>)}
     </div>}
     {!visible&&banner}
