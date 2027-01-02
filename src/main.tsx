@@ -61,6 +61,7 @@ function App() {
   }, [s?.settings.theme]);
   const close = () => open(null);
   function go(p: Page) {
+    showClub(false);
     show(p);
     close();
     window.scrollTo(0, 0);

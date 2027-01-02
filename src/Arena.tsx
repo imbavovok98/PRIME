@@ -2,14 +2,14 @@ import {useState} from "react";
 import {Trophy} from "lucide-react";
 import {activities} from "./library";
 import {day,shift,showDate} from "./model";
-import {monday,races,duelGap,type ranking} from "./score";
+import {monday,races,duelGap,victories,type ranking} from "./score";
 import {Bar} from "./ui";
 
 type Board=ReturnType<typeof ranking>;
 export function Arena({board,me,answer}:{board:Board;me:string;answer:(name:string)=>void}){
   const [picked,pick]=useState("");
   const today=day(),start=monday(today);
-  const scores=races(board,today);
+  const scores=races(board,today),wins=victories(board,today);
   const options=[...new Set([...scores.keys(),"Отжимания · повт.","Подтягивания · повт.","Планка на предплечьях · сек"])];
   const key=options.includes(picked)?picked:options.find(k=>duelGap(scores.get(k)??new Map(),me).need>0)??options[0];
   const [name,unit]=key.split(" · ");
@@ -37,6 +37,7 @@ export function Arena({board,me,answer}:{board:Board;me:string;answer:(name:stri
       {[...totals].sort((a,b)=>b[1]-a[1]).map(([nick,n])=><div className="row" key={nick}><span>{nick}</span><b>{n} {unit}</b></div>)}
     </details>
     <h3>Состав · {board.length}</h3>
+    <small>Победы с понедельника за прошедшие дни. Нужны двое или больше в одном упражнении и один лидер.</small>
     <div className="roster">
       {board.map(m=>{
         const dates=new Set(m.rows.map(r=>r.date));
@@ -44,12 +45,13 @@ export function Arena({board,me,answer}:{board:Board;me:string;answer:(name:stri
         return <details key={m.nick}>
           <summary><span className="monogram">{Array.from(m.nick)[0].toUpperCase()}</span>
             {m.nick}{m.nick===me?" · ты":""}
-            <small>{dates.has(today)?"Сегодня в деле":"Сегодня без отметок"} · {m.points} очк.</small>
+            <small>{dates.has(today)?"Сегодня в деле":"Сегодня без отметок"} · {m.points} очк. · Побед {wins.get(m.nick)?.length??0}</small>
           </summary>
           <div className="seven">{["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map((d,i)=>
             <span className={dates.has(shift(start,i))?"done":""} key={d}>{d}</span>)}</div>
           <b>{m.days} дн. · {m.sets} подх.</b>
           <small>{m.days>=3?"🏅 Три активных дня":m.days?"Первая отметка недели":"Пока без результатов"}</small>
+          {wins.get(m.nick)?.map(win=><small key={win}>🏆 {win}</small>)}
           {latest&&<small>Последнее · {showDate(latest.date)} · {latest.blocks.map(b=>b.name).join(", ")}</small>}
           {[...scores].map(([metric,values])=>values.has(m.nick)?<button key={metric} className="plain" onClick={()=>{pick(metric);document.querySelector(".race")?.scrollIntoView({block:"start"})}}>{metric} · {values.get(m.nick)}</button>:null)}
         </details>;

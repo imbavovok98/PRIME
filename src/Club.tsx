@@ -1,6 +1,6 @@
 import {Arena} from "./Arena";
 import {League} from "./League";
-import {activityStats,type Extras} from "./score";
+import {activityStats,races,type Extras} from "./score";
 import {Board,personal} from "./Results";
 import { useState,useEffect,useRef } from "react";
 import { Trophy, ChevronRight } from "lucide-react";
@@ -74,6 +74,14 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         const last=previous.current;
         if(alerts&&last?.token===token){
           const updates:string[]=[];
+          const before=races(last.members,today);
+          for(const [metric,results] of races(result,today)){
+            const self=results.get(me),prior=before.get(metric);
+            if(!self||!prior||prior.get(me)!==self)continue;
+            for(const [nick,value] of results){
+              if(value>self&&(prior.get(nick)??0)<=self)updates.push(nick+" обошёл тебя · "+metric+" · "+value+" против "+self);
+            }
+          }
           for(const m of result){
             if(m.nick===me)continue;
             const old=last.members.find(a=>a.nick===m.nick);

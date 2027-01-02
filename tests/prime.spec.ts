@@ -308,6 +308,9 @@ test("Клуб • обмен между двумя телефонами и вы
     await btn(b,"Вступить и делиться").click();
     await expect(b.locator(".teamPage")).toContainText("Альфа");
     await expect(a.locator("h1")).toHaveText("Команда");
+    await tab(a,"Сегодня");
+    await expect(a.locator("h1")).toHaveText("Сегодня");
+    await tab(a,"Команда");
     await btn(a,"Закрыть").click();
     await btn(a,"Отметить упражнение").click();
     await set(a,"За подход, повт.","17");

@@ -74,3 +74,20 @@ export function duelGap(totals:Map<string,number>,me:string){
   const rival=[...totals].filter(([nick])=>nick!==me).sort((a,b)=>b[1]-a[1])[0];
   return {mine,rival,need:rival?Math.max(0,rival[1]-mine+1):0};
 }
+
+export function victories(board:Member[],today=day()){
+  const winners=new Map<string,string[]>();
+  for(let date=monday(today);date<today;date=shift(date,1)){
+    for(const [key,totals] of races(board,date)){
+      if(totals.size<2)continue;
+      const best=Math.max(...totals.values());
+      const leaders=[...totals].filter(([,n])=>n===best);
+      if(leaders.length!==1)continue;
+      const nick=leaders[0][0];
+      const list=winners.get(nick)??[];
+      list.push(date.slice(8)+"."+date.slice(5,7)+" · "+key+" · "+best);
+      winners.set(nick,list);
+    }
+  }
+  return winners;
+}

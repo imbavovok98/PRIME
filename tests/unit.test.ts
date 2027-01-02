@@ -352,3 +352,11 @@ it("Дневной зачёт разделяет даты и единицы, н�
   expect(duelGap(t,"А").need).toBe(1);
   expect(races(board,shift(day(),1)).size).toBe(0);
 });
+
+import {victories} from "../src/score";
+it("Победы только за прошедшие дни с соперником, без ничьих",()=>{
+  const results=(nick:string,reps:number[])=>({nick,rows:reps.map((n,i)=>({date:shift("2027-01-04",i),at:1,complete:false,blocks:[{name:"Отжимания",reps:[n]}]}))});
+  const wins=victories([results("А",[5,4,3,7]),results("Б",[4,4,5])],"2027-01-08");
+  expect(wins.get("А")).toHaveLength(1);
+  expect(wins.get("Б")).toHaveLength(1);
+});
