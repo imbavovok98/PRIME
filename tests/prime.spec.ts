@@ -478,6 +478,7 @@ test("Клуб • дуэль и добровольный рейтинг",async(
     await a.getByPlaceholder("Без веса").fill("12.5");
     await btn(a,"Выполнено · 17 повт.").click();
     await expect(a.locator(".extras")).toContainText("12.5 кг");
+    await expect(a.locator(".careerStrip")).toContainText("Новичок · 22 XP");
     await btn(a,"Клуб").click();
     await set(a,"Имя в клубе","Альфа");
     await btn(a,"Создать клуб и делиться").click();
@@ -505,6 +506,15 @@ test("Клуб • дуэль и добровольный рейтинг",async(
     await b.getByLabel("Вид рекорда").selectOption("volume");
     await b.getByLabel("Найти рекорд").fill("отжим");
     await expect(b.locator("#records summary strong")).toHaveText("17");
+    await b.locator("#records summary").click();
+    for(const theme of ["light","dark"]){
+      await b.evaluate(t=>{document.documentElement.dataset.theme=t},theme);
+      for(const width of [360,390,768,1024,1440]){
+        await b.setViewportSize({width,height:800});
+        expect(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy();
+      }
+    }
+    await b.setViewportSize({width:360,height:800});
     await a.getByLabel("Делиться карьерой и рекордами").uncheck();
     await expect(b.locator("#records .recordList details")).toHaveCount(0,{timeout:15000});
     for(const p of [a,b])await p.locator("summary").filter({hasText:"Рейтинг за месяц"}).click();
@@ -559,7 +569,7 @@ test("Обновление PRIME по кнопке сохраняет запис
 });
 
 test("Шаги, комментарии, пьедестал и ответ с главной",async({page:a,browser})=>{
-  test.setTimeout(85000);
+  test.setTimeout(110000);
   const b=await browser.newPage({viewport:{width:360,height:800},timezoneId:"Europe/Berlin"});
   try{
     await setup(a);await setup(b);
@@ -602,6 +612,18 @@ test("Шаги, комментарии, пьедестал и ответ с гл
     await expect(sport.locator("strong")).toHaveText(/6\s?100/,{timeout:15000});
     await expect(sport).toContainText("Health Connect");
     await expect(a.locator(".deviceCheck")).toContainText("Шаги за сегодня получены",{timeout:15000});
+    for(const p of [a,b])await btn(p,"Дуэли").click();
+    await a.getByLabel("Соперник",{exact:true}).selectOption({label:"Ветер"});
+    await a.getByLabel("Упражнение дуэли",{exact:true}).selectOption({label:"Шаги"});
+    await btn(a,"Вызвать на дуэль").click();
+    await btn(b,"Принять вызов").click({timeout:15000});
+    await expect(a.locator("#duels .matchResult")).toContainText("6100 : —",{timeout:15000});
+    await expect(a.locator("#duels .matchResult")).toContainText("Нет данных для сравнения");
+    await b.getByText("Подключить шаги",{exact:true}).click();
+    await b.locator("#steps summary").filter({hasText:"Записать вручную"}).click();
+    await set(b,"Шагов сегодня","6200");
+    await btn(b,"Поделиться за сегодня").click();
+    await expect(a.locator("#duels .matchResult")).toContainText("До лидерства ещё 101 шаг.",{timeout:15000});
     await btn(b,"Закрыть").click();
     await expect(b.locator(".chase")).toContainText("Спорт",{timeout:10000});
     await btn(b,"Ответить · Отжимания").click();

@@ -1,21 +1,26 @@
-import {day,shift} from "./model";
+import {day,shift,weekday} from "./model";
 import {validActivity,unitOf} from "./library";
 import {activityStats,duelScore,type Career,type Challenge,type Mark,type Member,type ranking} from "./score";
 
 type Result={date:string;name:string;unit:string;count:number;total:number;best:number};
 export const medals=[3,7,14,30,100];
 export const tiers=[[0,"Новичок"],[150,"Атлет"],[750,"Элита"],[2500,"Легенда"],[6000,"PRIME"]] as const;
-export function title(c:Career){
+export function title(c:Pick<Career,"days"|"credit">){
   const xp=c.days*20+c.credit*2;
   const index=tiers.filter(([min])=>min<=xp).length-1;
   return {xp,index,name:tiers[index][1],next:tiers[index+1]};
 }
+export function credited(rows:{date:string;count:number}[],today=day()){
+  const days=new Map<string,number>();
+  for(const r of rows)if(r.date<=today&&r.count>0)
+    days.set(r.date,Math.min(15,(days.get(r.date)??0)+r.count));
+  return [...days.values()].reduce((a,b)=>a+b,0);
+}
 export function career(rows:Result[],today=day()):Career{
   const history=rows.filter(r=>r.date<=today&&r.count>0);
   const stats=activityStats(history,today);
-  const credit=new Map<string,number>(),marks=new Map<string,Mark>(),volumes=new Map<string,number>();
+  const marks=new Map<string,Mark>(),volumes=new Map<string,number>();
   for(const r of history){
-    credit.set(r.date,Math.min(15,(credit.get(r.date)??0)+r.count));
     if(!r.unit||!validActivity(r.name,r.unit)||r.best<1||r.best>9999)continue;
     const k=r.name+" · "+r.unit;
     const mark=marks.get(k)??{name:r.name,unit:r.unit,best:0,volume:0};
@@ -26,11 +31,12 @@ export function career(rows:Result[],today=day()):Career{
     mark.volume=Math.max(mark.volume,sum);
     marks.set(k,mark);
   }
-  return {days:stats.totals.all.days,credit:[...credit.values()].reduce((a,b)=>a+b,0),
+  return {days:stats.totals.all.days,credit:credited(history,today),
     chain:stats.streak,best:stats.best,records:[...marks.values()]};
 }
 export function weekMarks(m:Member,today=day()){
-  return career(m.rows.flatMap(r=>r.blocks.map(b=>({date:r.date,name:b.name,unit:unitOf(b),
+  const first=shift(today,-weekday(today));
+  return career(m.rows.filter(r=>r.date>=first).flatMap(r=>r.blocks.map(b=>({date:r.date,name:b.name,unit:unitOf(b),
     count:b.reps.length,total:b.reps.reduce((a,n)=>a+n,0),best:Math.max(...b.reps)}))),today).records;
 }
 export function book(board:Member[],all:boolean,mode:"best"|"volume",today=day()){

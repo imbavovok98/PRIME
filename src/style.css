@@ -1278,3 +1278,9 @@ dialog details summary, section details summary {cursor:pointer}
 .stepsPanel ol{padding-left:20px}
 .stepsPanel li+li{margin-top:10px}
 @media(prefers-reduced-motion:no-preference){.streakMedals .won,.matchResult strong{animation:primePop .28s ease-out}}
+.careerStrip{margin:12px 0;padding:12px 14px;border:1px solid var(--border);border-radius:14px;background:var(--raised)}
+.careerStrip .row{flex-wrap:wrap;gap:4px}
+.careerStrip b{color:var(--accent)}
+.careerStrip .bar,.matchResult .bar{background:var(--border)}
+.careerStrip .bar{margin:8px 0}
+@media(prefers-reduced-motion:no-preference){.careerStrip{animation:primeIn .2s ease-out}}

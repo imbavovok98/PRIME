@@ -86,7 +86,7 @@ export function League({board,me,prefs,change}:{
             <option value="">Выбери товарища</option>
             {others.map(m=><option key={m.nick}>{m.nick}</option>)}
           </select></label>
-          <label>Упражнение дуэли<select aria-label="Упражнение дуэли" value={exercise} onChange={e=>selectExercise(e.target.value)}>
+          <label>Упражнение дуэли<select aria-label="Упражнение дуэли" value={exercise} onChange={e=>{const next=e.target.value;selectExercise(next);if(next==="$steps")set("10000");else if(exercise==="$steps")set("10")}}>
             <option value="">Все подходы</option><option value="$steps">Шаги</option>
             {[...activities].sort((a,b)=>a.name.localeCompare(b.name,"ru")).map(a=><option key={a.name} value={a.name}>{a.name} · {a.unit}</option>)}
           </select></label>

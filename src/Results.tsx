@@ -1,3 +1,4 @@
+import {credited,title as careerTitle,medals} from "./competition";
 import {useState} from "react";
 import {day,shift,fmt,showDate,week,quickValues,sum,type State} from "./model";
 import {unitOf} from "./library";
@@ -63,6 +64,8 @@ export function WeekGoal(){
   const today=day(),start=monday(today),goal=s.settings.activeDays??3;
   const history=personal(s);
   const stats=activityStats(history,today);
+  const rank=careerTitle({days:stats.totals.all.days,credit:credited(history,today)});
+  const next=medals.find(n=>n>stats.best);
   const rows=history.filter(r=>r.date>=start&&r.date<=today);
   const days=new Set(rows.map(r=>r.date));
   return <section className="weekGoal">
@@ -79,6 +82,11 @@ export function WeekGoal(){
     })}</div>
     <div className="wrap">
       <b>Серия · {stats.streak} дн.</b><small>Рекорд · {stats.best} дн.</small>
+    </div>
+    <div className="careerStrip" key={rank.name}>
+      <div className="row"><b>{rank.name} · {rank.xp} XP</b><small>{rank.next?"До «"+rank.next[1]+"» · "+(rank.next[0]-rank.xp)+" XP":"Высшее звание"}</small></div>
+      <Bar n={rank.xp} max={rank.next?.[0]??rank.xp}/>
+      <small>{next?"Следующая награда за серию · "+stats.streak+" из "+next+" дн.":"Все награды за серии получены"}</small>
     </div>
     <details><summary>Медали · {[stats.totals.all.days>0,stats.best>=3,stats.totals.all.days>=10,stats.totals.all.sets>=100].filter(Boolean).length} из 4</summary>
       {[[stats.totals.all.days,1,"Первый активный день"],[stats.best,3,"Три дня подряд"],[stats.totals.all.days,10,"Десять активных дней"],[stats.totals.all.sets,100,"Сто подходов"]].map(([n,k,title])=>
