@@ -580,8 +580,9 @@ test("Шаги, комментарии, пьедестал и ответ с гл
     expect(await send("9".repeat(72),123)).toBe(401);
     await expect.poll(()=>send(token,6000)).toBe(200);
     expect(await send(token,6100)).toBe(200);
-    await expect(b.locator("#steps")).toContainText("Health Connect",{timeout:14000});
-    await expect(b.locator("#steps .stepPerson strong").first()).toHaveText(/6\s?100/);
+    const sport=b.locator("#steps .stepPerson").filter({hasText:"Спорт"});
+    await expect(sport.locator("strong")).toHaveText(/6\s?100/,{timeout:15000});
+    await expect(sport).toContainText("Health Connect");
     await btn(b,"Закрыть").click();
     await expect(b.locator(".chase")).toContainText("Спорт",{timeout:10000});
     await btn(b,"Ответить · Отжимания").click();

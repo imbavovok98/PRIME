@@ -143,7 +143,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
       }finally{running=false}
     }
     void sync();
-    const timer=setInterval(sync,visible?5000:20000);
+    const timer=setInterval(sync,visible?4000:20000);
     window.addEventListener("online",sync);
     document.addEventListener("visibilitychange",sync);
     return ()=>{
