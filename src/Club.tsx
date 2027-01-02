@@ -1,9 +1,10 @@
+import {Arena} from "./Arena";
 import {League} from "./League";
 import {activityStats,type Extras} from "./score";
 import {Board,personal} from "./Results";
 import { useState,useEffect,useRef } from "react";
 import { Trophy, ChevronRight } from "lucide-react";
-import { Modal,useApp } from "./ui";
+import { useApp } from "./ui";
 import { day,showDate,shift,read,formatSets } from "./model";
 import { unitOf } from "./library";
 import { Quick } from "./Quick";
@@ -117,13 +118,15 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   const banner=user?.alerts&&notice?<button className="clubLink" aria-live="polite" onClick={()=>announce("")}>{notice} · Скрыть</button>:null;
   return <>
     {!visible&&banner}
-    <Quick shared={!!user} showToday={showToday} confirmed={mine?.rows} status={status}/>
-    <button className="clubLink" onClick={()=>show(true)} aria-label="Клуб">
+    <Quick shared={!!user} showToday={showToday&&!visible} confirmed={mine?.rows} status={status}
+      arena={visible&&user?answer=><Arena board={board} me={user.nick} answer={answer}/>:undefined}/>
+    {!visible&&<button className="clubLink" onClick={()=>{show(true);window.scrollTo(0,0)}} aria-label="Клуб">
       <Trophy/> Клуб <span>{mine?"№ "+place(mine.points)+" · "+mine.points+" очк.":"Соревнование недели"}</span><ChevronRight/>
-    </button>
-    {visible&&<Modal close={()=>show(false)}>
-      <h2>Клуб</h2>
-      <p>{showDate(start)} — {showDate(shift(start,6))} · За день с подходами или отдельными упражнениями +1. За полностью выполненный и сохранённый план ещё +10 один раз в день, максимум трижды за неделю. При равенстве делим место.</p>
+    </button>}
+    {visible&&<div className="teamPage stack">
+      <section className="stack">
+      <div className="row"><h2>Клуб</h2><small>PRIME 3.0</small></div>
+      <details><summary>Как начисляются очки</summary><p>{showDate(start)} — {showDate(shift(start,6))} · За день с подходами или отдельными упражнениями +1. За полностью выполненный и сохранённый план ещё +10 один раз в день, максимум трижды за неделю. При равенстве делим место.</p></details>
       {!user?<form className="stack" onSubmit={e=>{
         e.preventDefault();
         void act(async()=>{
@@ -144,8 +147,12 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         </details>
         {banner}
         <label className="inline"><input type="checkbox" checked={!!user.alerts} onChange={e=>update(user.prefs??{},e.target.checked)}/>Уведомления в открытом PRIME</label>
+        </>}
+      </section>
+      {user&&<div className="teamGrid"><section className="stack">
         <League board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
         <Board board={board} me={user.nick}/>
+      </section><section className="stack">
         <h3>Лента недели</h3>
         <select aria-label="Участник в ленте" value={person} onChange={e=>filter(e.target.value)}>
           <option value="">Все участники</option>
@@ -162,8 +169,8 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           try{await call("leave",null,user.token)}catch(e){if(!(e instanceof Error&&e.message.startsWith("Срок")))throw e}
           reset();
         })}>Выйти из клуба</button>
-      </>}
+      </section></div>}
       {error&&<p role="alert">{error}</p>}
-    </Modal>}
+    </div>}
   </>;
 }

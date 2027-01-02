@@ -135,7 +135,7 @@ function App() {
                 <button
                   key={name}
                   aria-current={name==="Профиль" ? (club?"page":undefined) : page===name&&!club?"page":undefined}
-                  onClick={() => name==="Профиль"?showClub(true):go(name)}
+                  onClick={() => name==="Профиль"?(showClub(true),window.scrollTo(0,0)):go(name)}
                 >
                   <Icon />
                   {name==="Профиль"?"Команда":name}
@@ -160,7 +160,7 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        <div className="row title">
+        {club?<div className="row title"><h1>Команда</h1><button aria-label="Закрыть" onClick={()=>showClub(false)}>Назад</button></div>:<div className="row title">
           <div>
             <p>
               {new Date().toLocaleDateString("ru", {
@@ -221,11 +221,13 @@ function App() {
             <Plus />
             Добавить
           </button>
-        </div>
+        </div>}
         <Club visible={club} show={showClub} showToday={page==="Сегодня"} key={s.profile.id} />
+        <div hidden={club} style={{display:club?"none":"contents"}}>
         <Tracker key={s.profile.id} />
         {page==="Сегодня"&&<WeekGoal/>}
         <Component />
+        </div>
       </main>
       {modal && <Modal close={close}>{modal}</Modal>}
       {toast && !modal && (

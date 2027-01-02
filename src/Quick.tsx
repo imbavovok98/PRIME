@@ -7,7 +7,8 @@ import {activities,matchesExercise,normalize,validName,unitsQuick,validActivity,
 import {day,stamp,showDate,quickValues,sum,formatSets,type QuickEntry} from "./model";
 import {useApp,Modal} from "./ui";
 
-export function Quick({shared,showToday,confirmed,status}:{
+export function Quick({shared,showToday,confirmed,status,arena}:{
+  arena?:(answer:(name:string)=>void)=>import("react").ReactNode;
   shared:boolean;showToday:boolean;confirmed?:Member["rows"];status:string;
 }){
   const {s,save}=useApp();
@@ -55,6 +56,7 @@ export function Quick({shared,showToday,confirmed,status}:{
   }
   return <>
     <button aria-label="Отметить упражнение" className="clubLink" onClick={()=>show(true)}><Plus/>Отметить упражнение<span>Вне плана</span></button>
+    {arena?.(next=>{choose(next);change("");edit(null);show(true)})}
     {showToday&&recent.length>0&&<section className="extras" aria-label="Сегодня вне плана">
       <h3>Вне плана сегодня · {recent.length}</h3>
       {(all?recent:recent.slice(0,3)).map(q=><div className="line" key={q.id}>
@@ -77,7 +79,7 @@ export function Quick({shared,showToday,confirmed,status}:{
         if(busy||!ready)return;
         wait(true);
         const ok=await save(d=>{
-          const fields={focus:own?focus||undefined:selected&&"focus" in selected?selected.focus:undefined,loadKg:item.unit==="повт."&&Number(weight)>0?Number(weight):undefined,name:item.name,unit:item.unit,reps:values[0],count:values.length,perSet:individual?values:undefined};
+          const fields={focus:own?focus||undefined:personal.find(q=>q.name===item.name)?.focus,loadKg:item.unit==="повт."&&Number(weight)>0?Number(weight):undefined,name:item.name,unit:item.unit,reps:values[0],count:values.length,perSet:individual?values:undefined};
           if(editing){
             const entry=d.quick?.find(q=>q.id===editing.id);
             if(!entry)throw Error("Запись удалена");

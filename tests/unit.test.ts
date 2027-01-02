@@ -340,3 +340,15 @@ it("Фильтры охватывают весь каталог и сохран�
   s.quick=[{...stamp(),name:"Тяга саней",date:day(),unit:"м",count:1,reps:15,focus:"Сила"}];
   expect(exerciseFocus(parse(s).quick![0])).toEqual(["Сила"]);
 });
+
+import {races,duelGap} from "../src/score";
+it("Дневной зачёт разделяет даты и единицы, ничья требует ещё одного повтора",()=>{
+  const rows=(n:number)=>[{date:day(),at:Date.now(),complete:false,blocks:[{name:"Отжимания",reps:[n]}]}];
+  const board=[{nick:"А",rows:rows(45)},{nick:"Б",rows:rows(60)}];
+  const t=races(board).get("Отжимания · повт.")!;
+  expect(duelGap(t,"А").need).toBe(16);
+  expect(duelGap(t,"Б").need).toBe(0);
+  t.set("А",60);
+  expect(duelGap(t,"А").need).toBe(1);
+  expect(races(board,shift(day(),1)).size).toBe(0);
+});

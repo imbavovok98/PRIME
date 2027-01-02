@@ -301,19 +301,20 @@ test("Клуб • обмен между двумя телефонами и вы
     await set(a,"Имя в клубе","Альфа");
     await btn(a,"Создать клуб и делиться").click();
     await a.locator("summary").filter({hasText:"Пригласить товарища"}).click();
-    const code=await a.locator("dialog code").innerText();
+    const code=await a.locator(".teamPage code").innerText();
     await btn(b,"Клуб").click();
     await set(b,"Имя в клубе","Бета");
     await set(b,"Код приглашения",code);
     await btn(b,"Вступить и делиться").click();
-    await expect(b.locator("dialog")).toContainText("Альфа");
+    await expect(b.locator(".teamPage")).toContainText("Альфа");
+    await expect(a.locator("h1")).toHaveText("Команда");
     await btn(a,"Закрыть").click();
     await btn(a,"Отметить упражнение").click();
     await set(a,"За подход, повт.","17");
     await btn(a,"Выполнено · 17 повт.").click();
     await expect(a.locator(".extras")).toContainText("В клубе");
-    await expect(b.locator("dialog .notice")).toContainText("Вне плана",{timeout:12000});
-    await expect(b.locator("dialog .notice")).toContainText("Отжимания · 17",{timeout:12000});
+    await expect(b.locator(".teamPage .notice")).toContainText("Вне плана",{timeout:12000});
+    await expect(b.locator(".teamPage .notice")).toContainText("Отжимания · 17",{timeout:12000});
     await btn(a,"Исправить Отжимания").click();
     await btn(a,"По подходам").click();
     for(const [i,n] of [20,15,12].entries()){
@@ -322,15 +323,20 @@ test("Клуб • обмен между двумя телефонами и вы
     }
     await btn(a,"Сохранить · 47 повт.").click();
     await expect(a.locator(".extras")).toContainText("20 + 15 + 12 = 47");
-    await expect(b.locator("dialog .notice")).toContainText("20 + 15 + 12 = 47",{timeout:12000});
-    await expect(b.locator("dialog .notice")).toHaveCount(1);
+    await expect(b.locator(".teamPage .notice")).toContainText("20 + 15 + 12 = 47",{timeout:12000});
+    await expect(b.locator(".teamPage .notice")).toHaveCount(1);
+    await expect(b.locator(".race")).toContainText("До первого места ещё 48");
+    await btn(b,"Ответить · Отжимания").click();
+    await expect(b.locator("dialog select").last()).toHaveValue("Отжимания");
+    await b.locator("dialog").getByRole("button",{name:"Закрыть",exact:true}).click();
+    expect(await b.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(0);
     await btn(a,"Клуб").click();
     for(const [sender,viewer,nick] of [[a,b,"Альфа"],[b,a,"Бета"]] as const){
       await btn(sender,"Закрыть").click();
       await tab(sender,"Тренировки");
       await btn(sender,"Начать тренировку").click();
       await btn(sender,"Подход 1").click();
-      await expect(viewer.locator("dialog .notice").filter({hasText:nick}).filter({hasText:"Часть тренировки"})).toBeVisible({timeout:12000});
+      await expect(viewer.locator(".teamPage .notice").filter({hasText:nick}).filter({hasText:"Часть тренировки"})).toBeVisible({timeout:12000});
       await btn(sender,"Клуб").click();
     }
     await btn(a,"Закрыть").click();
@@ -340,13 +346,13 @@ test("Клуб • обмен между двумя телефонами и вы
     await a.getByLabel("Единица измерения").selectOption("м");
     await set(a,"За подход, м","25");
     await btn(a,"Выполнено · 25 м").click();
-    await expect(b.locator("dialog")).toContainText("Тяга саней · 25 м",{timeout:12000});
+    await expect(b.locator(".teamPage")).toContainText("Тяга саней · 25 м",{timeout:12000});
     await b.getByLabel("Зачёт клуба").selectOption({label:"Тяга саней · м"});
     await expect(b.locator(".standings .line").first()).toContainText("Альфа");
     await tab(a,"Команда");
     b.once("dialog",d=>d.accept());
     await btn(b,"Выйти из клуба").click();
-    await expect(a.locator("dialog")).not.toContainText("Бета",{timeout:12000});
+    await expect(a.locator(".teamPage")).not.toContainText("Бета",{timeout:12000});
   }finally{await b.close()}
 });
 
@@ -466,17 +472,17 @@ test("Клуб • дуэль и добровольный рейтинг",async(
     await set(a,"Имя в клубе","Альфа");
     await btn(a,"Создать клуб и делиться").click();
     await a.locator("summary").filter({hasText:"Пригласить товарища"}).click();
-    const code=await a.locator("dialog code").innerText();
+    const code=await a.locator(".teamPage code").innerText();
     await btn(b,"Клуб").click();
     await set(b,"Имя в клубе","Бета");
     await set(b,"Код приглашения",code);
     await btn(b,"Вступить и делиться").click();
-    await expect(b.locator("dialog")).toContainText("Альфа");
+    await expect(b.locator(".teamPage")).toContainText("Альфа");
     for(const p of [a,b])await p.locator("summary").filter({hasText:"Дуэли недели"}).click();
     await a.getByLabel("Соперник",{exact:true}).selectOption({label:"Бета"},{timeout:12000});
     await btn(a,"Вызвать на дуэль").click();
     await btn(b,"Принять вызов").click({timeout:12000});
-    await expect(a.locator("dialog")).toContainText("1 : 0",{timeout:12000});
+    await expect(a.locator(".teamPage")).toContainText("1 : 0",{timeout:12000});
     for(const p of [a,b])await p.locator("summary").filter({hasText:"Рейтинг за месяц"}).click();
     const ranks=b.locator("details").filter({hasText:"Рейтинг за месяц"});
     await expect(ranks).toContainText("Пока никто");
@@ -484,13 +490,14 @@ test("Клуб • дуэль и добровольный рейтинг",async(
     await expect(ranks).toContainText("1 дн. · 1 подх.",{timeout:12000});
     await btn(b,"Всё время").click();
     await expect(ranks).toContainText("Альфа");
-    await expect(b.locator("dialog")).not.toContainText("12.5 кг");
+    await expect(b.locator(".teamPage")).not.toContainText("12.5 кг");
   }finally{await b.close()}
 });
 
 test("Блин · быстрый толчок и вращения в плане",async({page:p})=>{
   await setup(p);
   await btn(p,"Отметить упражнение").click();
+  await p.getByRole("group",{name:"Цель быстрой отметки"}).getByText("Скорость").click();
   await p.getByLabel("Группа упражнений").selectOption({label:"Блин"});
   await set(p,"Поиск упражнения","толчок блина перед собой");
   await set(p,"За подход, повт.","12");

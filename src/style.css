@@ -1148,3 +1148,22 @@ dialog .grow {min-width:0}
 dialog .wrap button {max-width:100%;white-space:normal;overflow-wrap:anywhere}
 dialog details summary, section details summary {cursor:pointer}
 @media(max-width:410px){header .shell{gap:5px}.sync{font-size:10px}.brand{font-size:17px}}
+
+.focusFilter{gap:6px;margin-block:10px}
+.focusFilter button{padding:8px 11px;font-size:13px;min-height:40px}
+.teamGrid,.roster,.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-items:start}
+.teamPage,.race{overflow-wrap:anywhere;min-width:0}
+.teamPage :is(section,.grow,select,input),.race select{min-width:0;max-width:100%}
+.teamPage code{display:block;user-select:all;overflow-wrap:anywhere}
+.teamPage summary,.race summary{cursor:pointer;color:var(--accent)}
+.race{scroll-margin-top:85px;background:linear-gradient(130deg,color-mix(in srgb,var(--accent) 10%,var(--panel)),var(--panel) 60%)}
+.race .row svg{vertical-align:middle;color:var(--accent)}
+.duo>div,.roster details{min-width:0;padding:14px;background:var(--raised);border-radius:16px}
+.duo strong{display:block;font-size:clamp(26px,6vw,46px);line-height:1.35;letter-spacing:-.04em}
+.duo>div:first-child strong{color:var(--accent)}
+.roster{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.roster summary{list-style:none;color:var(--fg);font-weight:800}
+.roster summary::after{content:"";display:block;clear:both}
+.monogram{float:left;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--lime);color:#182008;margin-right:12px}
+.roster button{max-width:100%;white-space:normal}
+@media(max-width:800px){.teamGrid{grid-template-columns:minmax(0,1fr)}}

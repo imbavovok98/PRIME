@@ -1,5 +1,5 @@
 import { day, shift, weekday, quickValues, type State } from "./model";
-import { activities, validActivity } from "./library";
+import { activities, validActivity, unitOf } from "./library";
 
 export type Totals={days:number;sets:number};
 export type Challenge={id:string;week:string;to:string;target:number};
@@ -57,4 +57,20 @@ export function activityStats(rows:{date:string;count:number}[],today=day()){
     previous=date;
   }
   return {totals:{month,current,all},best,streak:previous>=shift(today,-1)?chain:0};
+}
+
+export function races(members:Member[],today=day()){
+  const scores=new Map<string,Map<string,number>>();
+  for(const m of members)for(const r of m.rows)if(r.date===today)for(const b of r.blocks){
+    const key=b.name+" · "+unitOf(b);
+    const totals=scores.get(key)??new Map<string,number>();
+    totals.set(m.nick,(totals.get(m.nick)??0)+b.reps.reduce((a,n)=>a+n,0));
+    scores.set(key,totals);
+  }
+  return scores;
+}
+export function duelGap(totals:Map<string,number>,me:string){
+  const mine=totals.get(me)??0;
+  const rival=[...totals].filter(([nick])=>nick!==me).sort((a,b)=>b[1]-a[1])[0];
+  return {mine,rival,need:rival?Math.max(0,rival[1]-mine+1):0};
 }
