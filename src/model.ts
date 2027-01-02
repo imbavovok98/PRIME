@@ -222,7 +222,9 @@ const data = z
     logs: z.array(log),
     recovery: z.array(recovery),
     sessions: z.array(session),
-    quick: z.array(daily.extend({name:label,reps:z.int().min(1).max(9999),count:z.int().min(1).max(12),unit:label})).optional(),
+    quick: z.array(daily.extend({name:label,reps:z.int().min(1).max(9999),count:z.int().min(1).max(12),unit:label,
+      perSet:z.array(z.int().min(1).max(9999)).min(1).max(12).optional(),
+    }).refine(q=>!q.perSet||(q.perSet.length===q.count&&q.perSet[0]===q.reps))).optional(),
     foods: z.array(
       meta.extend({
         ...nutrients.shape,
@@ -269,6 +271,13 @@ const data = z
     );
   }, "Нарушена целостность записей");
 export type State = z.infer<typeof data>;
+export type QuickEntry=NonNullable<State["quick"]>[number];
+export const quickValues=(q:QuickEntry)=>q.perSet??Array<number>(q.count).fill(q.reps);
+export function formatSets(values:number[]){
+  if(values.length===1)return String(values[0]);
+  const parts=values.every(n=>n===values[0])?values.length+" × "+values[0]:values.join(" + ");
+  return parts+" = "+sum(values);
+}
 export function parse(raw: unknown) {
   return data.parse(raw);
 }
@@ -334,7 +343,7 @@ export function csv(s: State) {
         ),
       ]);
   for (const q of s.quick ?? [])
-    rows.push([q.date,"Упражнение",q.name,q.reps*q.count,q.unit]);
+    rows.push([q.date,"Упражнение",q.name,sum(quickValues(q)),q.unit]);
   for (const w of s.sessions)
     for (const b of w.blocks)
       for (const t of b.sets)

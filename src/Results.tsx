@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {day,shift,fmt,showDate,week,type State} from "./model";
+import {day,shift,fmt,showDate,week,quickValues,sum,type State} from "./model";
 import {unitOf} from "./library";
 import {monday,type Member} from "./score";
 import {useApp,Bar} from "./ui";
@@ -50,7 +50,7 @@ export function Board({board,me}:{board:ReturnType<typeof import("./score").rank
 }
 
 export function personal(s:State){
-  const rows=(s.quick??[]).map(q=>({date:q.date,name:q.name,unit:q.unit,count:q.count,best:q.reps,total:q.count*q.reps}));
+  const rows=(s.quick??[]).map(q=>({date:q.date,name:q.name,unit:q.unit,count:q.count,best:Math.max(...quickValues(q)),total:sum(quickValues(q))}));
   for(const w of s.sessions)for(const b of w.blocks){
     const sets=b.sets.filter(t=>t.done);
     if(sets.length)rows.push({date:w.date,name:b.name,unit:unitOf(b)||"повт.",count:sets.length,

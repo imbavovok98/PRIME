@@ -1,4 +1,4 @@
-import { day, shift, weekday, type State } from "./model";
+import { day, shift, weekday, quickValues, type State } from "./model";
 import { activities, validActivity } from "./library";
 
 export type Member = {nick:string; rows: ReturnType<typeof snapshot>};
@@ -7,8 +7,8 @@ export const monday = (today:string) => shift(today,-weekday(today));
 export function snapshot(s:State, today=day()){
   const start=monday(today);
   const quick=(s.quick??[]).filter(q=>q.date>=start&&q.date<=today&&validActivity(q.name,q.unit))
-    .map(q=>({date:q.date,at:q.updated,complete:false,quick:true as const,
-      blocks:[{name:q.name,...(activities.some(a=>a.name===q.name)?{}:{unit:q.unit}),reps:Array<number>(q.count).fill(q.reps)}]}));
+    .map(q=>({date:q.date,at:q.created,complete:false,quick:true as const,
+      blocks:[{name:q.name,...(activities.some(a=>a.name===q.name)?{}:{unit:q.unit}),reps:quickValues(q)}]}));
   const planned=s.sessions.filter(w=>w.date>=start&&w.date<=today).flatMap(w=>{
     const blocks=w.blocks.flatMap(b=>{
       const reps=b.sets.filter(t=>t.done).map(t=>t.reps);

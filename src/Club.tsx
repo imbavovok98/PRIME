@@ -2,7 +2,7 @@ import {Board} from "./Results";
 import { useState,useEffect } from "react";
 import { Trophy, ChevronRight } from "lucide-react";
 import { Modal,useApp } from "./ui";
-import { day,showDate,shift,read } from "./model";
+import { day,showDate,shift,read,formatSets } from "./model";
 import { unitOf } from "./library";
 import { Quick } from "./Quick";
 import { ranking,monday,snapshot,type Member } from "./score";
@@ -117,7 +117,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         {feed.filter(r=>!person||r.nick===person).map((r,i)=><div className="notice" key={i}>
           <b>{r.nick} · {r.date===today?"Сегодня":showDate(r.date)} · {new Date(r.at).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})}</b>
           <small>{r.quick?"Вне плана":r.complete?"План выполнен":"Часть тренировки"}</small>
-          {r.blocks.map((b,j)=><div key={j}>{b.name} · {r.quick&&b.reps.length>1 ? b.reps.length+" × "+b.reps[0]+" = "+b.reps.reduce((a,n)=>a+n,0) : b.reps.join(" + ")} {unitOf(b)}</div>)}
+          {r.blocks.map((b,j)=><div key={j}>{b.name} · {r.quick?formatSets(b.reps):b.reps.join(" + ")} {unitOf(b)}</div>)}
         </div>)}
         <button disabled={busy} onClick={()=>act(async()=>{
           if(!confirm("Удалить свои результаты из клуба и выйти?"))return;

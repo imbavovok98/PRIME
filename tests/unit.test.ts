@@ -279,3 +279,21 @@ it("Расширенный каталог доступен вручную и п�
   s.sessions.push(workout);
   expect(snapshot(s)[0].blocks[0].name).toBe(pick.name);
 });
+
+import {quickValues,formatSets} from "../src/model";
+it("Подходы вне плана сохраняют объём, рекорд и время в клубе и копии",()=>{
+  const s=fresh();
+  const entry={...stamp(),name:"Отжимания",unit:"повт.",date:day(),count:3,reps:20};
+  s.quick=[entry];
+  expect(quickValues(parse(s).quick![0])).toEqual([20,20,20]);
+  s.quick=[{...entry,updated:entry.created+5000,perSet:[20,15,12]}];
+  const saved=parse(JSON.parse(JSON.stringify(s)));
+  expect(personal(saved)[0]).toMatchObject({best:20,total:47,count:3});
+  const rows=snapshot(saved);
+  expect(rows[0].at).toBe(entry.created);
+  expect(formatSets(rows[0].blocks[0].reps)).toEqual("20 + 15 + 12 = 47");
+  expect(ranking([{nick:"А",rows}])[0]).toMatchObject({points:1,sets:3});
+  expect(csv(saved)).toContain('"47"');
+  for(const perSet of [[20],[19,15,12],[20,15,0],[20,1.5,2]])
+    expect(()=>parse({...s,quick:[{...entry,perSet}]})).toThrow();
+});

@@ -314,6 +314,16 @@ test("Клуб • обмен между двумя телефонами и вы
     await expect(a.locator(".extras")).toContainText("В клубе");
     await expect(b.locator("dialog .notice")).toContainText("Вне плана",{timeout:12000});
     await expect(b.locator("dialog .notice")).toContainText("Отжимания · 17",{timeout:12000});
+    await btn(a,"Исправить Отжимания").click();
+    await btn(a,"По подходам").click();
+    for(const [i,n] of [20,15,12].entries()){
+      if(i)await btn(a,"Добавить подход").click();
+      await set(a,"Подход "+(i+1)+", повт.",String(n));
+    }
+    await btn(a,"Сохранить · 47 повт.").click();
+    await expect(a.locator(".extras")).toContainText("20 + 15 + 12 = 47");
+    await expect(b.locator("dialog .notice")).toContainText("20 + 15 + 12 = 47",{timeout:12000});
+    await expect(b.locator("dialog .notice")).toHaveCount(1);
     await btn(a,"Клуб").click();
     for(const [sender,viewer,nick] of [[a,b,"Альфа"],[b,a,"Бета"]] as const){
       await btn(sender,"Закрыть").click();
@@ -419,4 +429,25 @@ test("Расширенный каталог добавляет упражнен�
   await p.reload();
   await tab(p,"Тренировки");
   await expect(btn(p,"Подход 1")).toBeVisible();
+});
+
+test("Разные подходы после перезапуска, исправление и повтор",async({page:p})=>{
+  await setup(p);
+  await p.setViewportSize({width:360,height:800});
+  await btn(p,"Отметить упражнение").click();
+  await btn(p,"По подходам").click();
+  await set(p,"Подход 1, повт.","24");
+  await btn(p,"Добавить подход").click();
+  await set(p,"Подход 2, повт.","16");
+  await btn(p,"Выполнено · 40 повт.").click();
+  await expect(p.locator(".extras")).toContainText("24 + 16 = 40");
+  await p.reload();
+  await btn(p,"Повторить").click();
+  await expect(p.getByLabel("Подход 2, повт.",{exact:true})).toHaveValue("16");
+  await btn(p,"Закрыть").click();
+  await btn(p,"Исправить Отжимания").click();
+  await btn(p,"Убрать подход 2").click();
+  await btn(p,"Сохранить · 24 повт.").click();
+  await expect(p.locator(".extras")).toContainText("24 повт.");
+  await expect(p.locator(".extras .line")).toHaveCount(1);
 });
