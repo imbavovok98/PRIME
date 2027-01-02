@@ -1,3 +1,4 @@
+import {Update} from "./Update";
 import {WeekGoal} from "./Results";
 import {Body} from "./Body";
 import {Tracker} from "./Tracker";
@@ -161,6 +162,7 @@ function App() {
         </div>
       </header>
       <main className="shell">
+        <Update/>
         {club?<div className="row title"><h1>Команда</h1><button aria-label="Закрыть" onClick={()=>showClub(false)}>Назад</button></div>:<div className="row title">
           <div>
             <p>
@@ -184,7 +186,6 @@ function App() {
                       "Вода",
                       "Вес",
                       "Замеры тела",
-                      "Кофе",
                       "Сон",
                       "Самочувствие",
                       "Прогулка",
@@ -227,7 +228,7 @@ function App() {
         <div hidden={club} style={{display:club?"none":"contents"}}>
         <Tracker key={s.profile.id} />
         {page==="Сегодня"&&<WeekGoal/>}
-        <Component />
+        <div className="pageEnter" key={page}><Component /></div>
         </div>
       </main>
       {modal && <Modal close={close}>{modal}</Modal>}

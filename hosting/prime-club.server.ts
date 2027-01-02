@@ -1,3 +1,4 @@
+import {administer} from './prime-club-admin';
 import {joinSchema,syncSchema,validDates} from './prime-club-schema';
 
 export function randomHex(bytes:number) {
@@ -32,7 +33,7 @@ export async function handleClub(request:Request,action:'join'|'sync'|'leave') {
       const key=await hashToken('prime-join:'+(request.headers.get('cf-connecting-ip')??'none'));
       const attempt=await supabaseAdmin.rpc('prime_club_take_attempt',{p_key:key});
       if(attempt.error)return reply(503);if(attempt.data!==true)return reply(429);
-      const token=randomHex(24),code=parsed.data.code??randomHex(12);
+      const token=randomHex(24),code=parsed.data.code??(await hashToken('prime-owner:'+await hashToken(token))).slice(0,24);
       const result=await supabaseAdmin.rpc('prime_club_action',{
         p_action:parsed.data.code?'join':'create',p_token_hash:await hashToken(token),p_code:code,p_nick:parsed.data.nick,
       });
@@ -42,6 +43,25 @@ export async function handleClub(request:Request,action:'join'|'sync'|'leave') {
     }
     const token=request.headers.get('authorization')??'';
     if(!/^[a-f0-9]{48}$/.test(token))return reply(401);
+    if(action==='sync'&&body&&typeof body==='object'&&'manage' in body){
+      const actor=await hashToken(token),since=new Date(Date.now()-30*86400000).toISOString();
+      const membership=await supabaseAdmin.from('prime_club_members').select('team_code')
+        .eq('token_hash',actor).gt('seen',since).maybeSingle();
+      if(membership.error)return reply(503);
+      if(!membership.data)return reply(401);
+      const room=membership.data.team_code;
+      const list=await supabaseAdmin.from('prime_club_members').select('token_hash,nick,rows')
+        .eq('team_code',room).gt('seen',since);
+      if(list.error||!list.data)return reply(503);
+      const result=await administer(body,room,actor,list.data.map(m=>({
+        key:m.token_hash,nick:m.nick,vote:(m.rows as unknown as {extras?:{vote?:string}}[])[0]?.extras?.vote
+      })),hashToken,async target=>{
+        const deletion=await supabaseAdmin.from('prime_club_members').delete()
+          .eq('team_code',room).eq('token_hash',target).select('nick');
+        return !deletion.error&&deletion.data?.length===1;
+      });
+      return reply(result.status,result.body);
+    }
     const parsed=body===null?null:syncSchema.safeParse(body);
     if(action==='leave' && body!==null)return reply(400);
     if(action==='sync' && parsed && (!parsed.success||!validDates(parsed.data.rows,Date.now())))return reply(400);

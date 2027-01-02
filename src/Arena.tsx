@@ -2,7 +2,7 @@ import {useState} from "react";
 import {Trophy} from "lucide-react";
 import {activities} from "./library";
 import {day,shift,showDate} from "./model";
-import {monday,races,duelGap,victories,type ranking} from "./score";
+import {monday,level,races,duelGap,victories,type ranking} from "./score";
 import {Bar} from "./ui";
 
 type Board=ReturnType<typeof ranking>;
@@ -17,7 +17,21 @@ export function Arena({board,me,answer}:{board:Board;me:string;answer:(name:stri
   const {mine,rival,need}=duelGap(totals,me);
   const max=Math.max(mine,rival?.[1]??0,1);
   const active=board.filter(m=>m.rows.some(r=>r.date===today)).length;
-  return <section className="race stack">
+  const self=board.find(m=>m.nick===me);
+  const rank=level(self?.days??0,self?.sets??0);
+  return <section className="race stack" id="race">
+    <div className="rankCard">
+      <div className="rankBadge">{rank.number}</div>
+      <div className="grow">
+        <small>ТВОЁ ЗВАНИЕ · НЕДЕЛЯ</small>
+        <div className="row"><strong key={rank.title}>{rank.title}</strong><b>{rank.xp} XP</b></div>
+        <Bar n={rank.xp} max={rank.next?.[0]??300}/>
+        <small>{rank.next?"До звания «"+rank.next[1]+"» ещё "+(rank.next[0]-rank.xp)+" XP":"Высшее звание недели"}</small>
+      </div>
+    </div>
+    <details><summary>Как получить опыт</summary>
+      <small>20 XP за активный день и 2 XP за подход. Лимит за неделю — 15 зачётных подходов на каждый активный день в сумме. По понедельникам новый сезон. Реакции не меняют опыт.</small>
+    </details>
     <div className="row"><b><Trophy size={18}/> Гонка дня</b><small>Сегодня в деле · {active}/{board.length}</small></div>
     <select aria-label="Упражнение дня" value={key} onChange={e=>pick(e.target.value)}>
       {options.map(k=><option key={k}>{k}</option>)}
@@ -36,15 +50,16 @@ export function Arena({board,me,answer}:{board:Board;me:string;answer:(name:stri
     <details><summary>Все результаты дня · {totals.size}</summary>
       {[...totals].sort((a,b)=>b[1]-a[1]).map(([nick,n])=><div className="row" key={nick}><span>{nick}</span><b>{n} {unit}</b></div>)}
     </details>
-    <h3>Состав · {board.length}</h3>
+    <h3 id="roster">Состав · {board.length}</h3>
     <small>Победы с понедельника за прошедшие дни. Нужны двое или больше в одном упражнении и один лидер.</small>
     <div className="roster">
       {board.map(m=>{
         const dates=new Set(m.rows.map(r=>r.date));
-        const latest=m.rows[0];
+        const latest=m.rows[0],badge=level(m.days,m.sets);
         return <details key={m.nick}>
           <summary><span className="monogram">{Array.from(m.nick)[0].toUpperCase()}</span>
             {m.nick}{m.nick===me?" · ты":""}
+            <small className="rankName">{badge.title} · {badge.xp} XP</small>
             <small>{dates.has(today)?"Сегодня в деле":"Сегодня без отметок"} · {m.points} очк. · Побед {wins.get(m.nick)?.length??0}</small>
           </summary>
           <div className="seven">{["Пн","Вт","Ср","Чт","Пт","Сб","Вс"].map((d,i)=>

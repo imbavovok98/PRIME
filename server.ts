@@ -1,3 +1,4 @@
+import {administer} from "./hosting/prime-club-admin.ts";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes, createHash } from "node:crypto";
@@ -5,7 +6,7 @@ import { readFile } from "node:fs/promises";
 import { extname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { z } from "zod";
-import { validActivity } from "./src/library.ts";
+import { validActivity,activities } from "./src/library.ts";
 
 const secret = () => randomBytes(24).toString("hex");
 const hash = (value:string) => createHash("sha256").update(value).digest("hex");
@@ -23,8 +24,10 @@ const join = z.strictObject({
 const totals=z.strictObject({days:z.int().min(0).max(100000),sets:z.int().min(0).max(100000000)});
 const extras=z.strictObject({
   totals:z.strictObject({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),current:totals,all:totals}).optional(),
-  challenge:z.strictObject({id:z.uuid(),week:z.iso.date(),to:z.string().regex(/^[\p{L}\d _.-]{1,22}$/u),target:z.int().min(1).max(1000)}).optional(),
+  challenge:z.strictObject({id:z.uuid(),week:z.iso.date(),to:z.string().regex(/^[\p{L}\d _.-]{1,22}$/u),target:z.int().min(1).max(1000000),exercise:z.string().max(80).refine(n=>activities.some(a=>a.name===n)).optional()}).optional(),
   accepted:z.uuid().optional(),
+  vote:z.string().regex(/^[a-f0-9]{32}$/).optional(),
+  reactions:z.array(z.strictObject({to:z.string().min(1).max(22),at:z.int().positive(),emoji:z.enum(["🔥","💪","👏"])})).max(100).optional(),
 });
 const sync = z.strictObject({rows:z.array(entry).max(350),extras:extras.optional(), version:z.int().positive()});
 
@@ -54,11 +57,11 @@ export function club(file:string) {
       const body=JSON.parse(raw);
       if(req.url==="/club/join"){
         const {nick,code}=join.parse(body);
-        const room=code??secret().slice(0,24);
+        const token=secret();
+        const room=code??hash("prime-owner:"+hash(token)).slice(0,24);
         const users=db.prepare("SELECT nick FROM members WHERE room=?").all(room);
         if(code&&!users.length)return reply(404);
         if(users.length>=16||users.some(u=>String(u.nick).toLowerCase()===nick.toLowerCase()))return reply(409);
-        const token=secret();
         db.prepare("INSERT INTO members(token,room,nick,seen) VALUES(?,?,?,?)").run(hash(token),room,nick,now);
         return reply(200,{token,code:room,nick});
       }
@@ -70,6 +73,13 @@ export function club(file:string) {
         return reply(200);
       }
       if(req.url!=="/club/sync")return reply(404);
+      if(body&&typeof body==="object"&&"manage" in body){
+        const list=db.prepare("SELECT token,nick,data FROM members WHERE room=? AND seen>?").all(user.room,now-30*86400000);
+        const result=await administer(body,String(user.room),key,list.map(m=>({
+          key:String(m.token),nick:String(m.nick),vote:JSON.parse(String(m.data))[0]?.extras?.vote
+        })),hash,target=>db.prepare("DELETE FROM members WHERE room=? AND token=?").run(user.room,target).changes===1);
+        return reply(result.status,result.body);
+      }
       if(body!==null){
         const {rows,version,extras:extra}=sync.parse(body);
         if(rows.some(r=>Math.abs(Date.parse(r.date+"T12:00Z")-now)>8*86400000 ||

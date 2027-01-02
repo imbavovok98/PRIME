@@ -1167,3 +1167,32 @@ dialog details summary, section details summary {cursor:pointer}
 .monogram{float:left;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--lime);color:#182008;margin-right:12px}
 .roster button{max-width:100%;white-space:normal}
 @media(max-width:800px){.teamGrid{grid-template-columns:minmax(0,1fr)}}
+
+.version{display:flex;align-items:center;gap:6px;margin:12px 0 -18px auto;padding:5px 9px;min-height:32px;font-size:12px;color:var(--soft);background:transparent}
+.rankCard{display:flex;align-items:center;gap:16px;background:linear-gradient(112deg,#1c2320,#283725);padding:18px;border:1px solid #536443;border-radius:20px;color:white}
+.rankCard .grow{min-width:0;flex:1}
+.rankCard small{color:#d8e1d1;font-size:12px}
+.rankCard strong{font-size:clamp(18px,4vw,27px);letter-spacing:-.03em}
+.rankCard b,.rankName{color:var(--accent)}
+.rankCard b{color:var(--lime);white-space:nowrap}
+.rankBadge{display:grid;place-items:center;flex:none;width:52px;height:60px;background:linear-gradient(140deg,#f6ffda,var(--lime) 55%,#94b624);color:#182008;font-size:26px;font-weight:900;clip-path:polygon(50% 0,98% 22%,91% 76%,50% 100%,9% 76%,2% 22%)}
+.coffeePanel{background:linear-gradient(125deg,color-mix(in srgb,#cd8648 13%,var(--panel)),var(--panel) 70%)}
+.coffeePanel h2 svg{color:#cc8b50}
+.teamNav{margin-block:0 12px;gap:6px}
+.teamNav button,.reactions button{font-size:13px;min-height:38px;padding:8px 12px}
+.reactions{margin-top:8px}
+.reactions:empty{display:none}
+.reactions button:disabled{opacity:1}
+.teamPage [id],#roster{scroll-margin-top:94px}
+.teamPage select,.teamPage .row>*{min-width:0}
+.teamPage select{width:100%;text-overflow:ellipsis}
+#management .row{flex-wrap:wrap}
+@media(max-width:420px){.rankCard{padding:12px;gap:10px}.rankBadge{width:40px;height:48px}.rankCard .row{gap:4px;flex-wrap:wrap}.rankCard b{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes primeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @keyframes primePop{0%{transform:scale(.94)}55%{transform:scale(1.05)}100%{transform:none}}
+  .pageEnter,.teamPage,.race,dialog[open],details[open]>:not(summary){animation:primeIn .18s ease-out}
+  .rankBadge,.rankCard strong,.reactions button[aria-pressed=true]{animation:primePop .28s ease-out}
+  .teamNav button:active,.primary:active{transform:scale(.97)}
+  html{scroll-behavior:smooth}
+}

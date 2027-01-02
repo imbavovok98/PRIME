@@ -2,8 +2,11 @@ import { day, shift, weekday, quickValues, type State } from "./model";
 import { activities, validActivity, unitOf } from "./library";
 
 export type Totals={days:number;sets:number};
-export type Challenge={id:string;week:string;to:string;target:number};
+export type Challenge={id:string;week:string;to:string;target:number;exercise?:string};
+export type Reaction={to:string;at:number;emoji:"🔥"|"💪"|"👏"};
 export type Extras={
+  vote?:string;
+  reactions?:Reaction[];
   totals?:{month:string;current:Totals;all:Totals};
   challenge?:Challenge;
   accepted?:string;
@@ -90,4 +93,17 @@ export function victories(board:Member[],today=day()){
     }
   }
   return winners;
+}
+
+export function duelScore(member:ReturnType<typeof ranking>[number],exercise?:string){
+  if(!exercise)return member.sets;
+  const unit=activities.find(a=>a.name===exercise)?.unit;
+  return member.rows.reduce((total,row)=>total+row.blocks.reduce((n,b)=>
+    n+(b.name===exercise&&unitOf(b)===unit?b.reps.reduce((v,r)=>v+r,0):0),0),0);
+}
+export function level(days:number,sets:number){
+  const xp=days*20+Math.min(sets,days*15)*2;
+  const levels=[[0,"Новичок"],[30,"Боец"],[75,"Атлет"],[125,"Мастер"],[200,"Чемпион"],[300,"Легенда"]] as const;
+  const index=levels.filter(([min])=>xp>=min).length-1;
+  return {xp,title:levels[index][1],next:levels[index+1],number:index+1};
 }

@@ -360,3 +360,28 @@ it("Победы только за прошедшие дни с соперник
   expect(wins.get("А")).toHaveLength(1);
   expect(wins.get("Б")).toHaveLength(1);
 });
+
+import {level,duelScore} from "../src/score";
+import {administer} from "../hosting/prime-club-admin";
+it("Опыт ограничен активными днями, дуэль считает только нужные повторы",()=>{
+  expect(level(1,1000).xp).toBe(50);
+  expect(level(7,105).title).toBe("Легенда");
+  const s=fresh();
+  s.quick=["Отжимания","Подтягивания"].map(name=>({...stamp(),name,date:day(),count:2,reps:5,unit:"повт."}));
+  const [m]=ranking([{nick:"А",rows:snapshot(s)}]);
+  expect(duelScore(m)).toBe(4);
+  expect(duelScore(m,"Подтягивания")).toBe(10);
+});
+it("Для старой команды обязательно единогласие, чужой идентификатор не даёт прав",async()=>{
+  const keys=["a","b","c"];
+  const users=keys.map(key=>({key,nick:key,vote:"a".repeat(32)}));
+  const digest=(s:string)=>s.startsWith("prime-public:")?s.slice(-1).repeat(64):"d".repeat(64);
+  const removed:string[]=[];
+  const kick=(actor:string)=>administer({manage:"remove",id:"b".repeat(32)},"old",actor,users,digest,key=>!!removed.push(key));
+  expect((await kick("c")).status).toBe(403);
+  users[1].vote="";
+  expect((await kick("a")).status).toBe(403);
+  users[1].vote="a".repeat(32);
+  expect((await kick("a")).status).toBe(200);
+  expect(removed).toEqual(["b"]);
+});

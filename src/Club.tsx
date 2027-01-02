@@ -1,8 +1,9 @@
+import {Management} from "./Management";
 import {Arena} from "./Arena";
 import {League} from "./League";
 import {activityStats,races,type Extras} from "./score";
 import {Board,personal} from "./Results";
-import { useState,useEffect,useRef } from "react";
+import { useState,useEffect,useRef,useCallback } from "react";
 import { Trophy, ChevronRight } from "lucide-react";
 import { useApp } from "./ui";
 import { day,showDate,shift,read,formatSets } from "./model";
@@ -43,6 +44,11 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
     catch{fail("Настройки клуба не сохранены")}
   }
   const today=day(),start=monday(today);
+  const adminToken=user?.token;
+  const manage=useCallback<Parameters<typeof Management>[0]["request"]>(
+    cmd=>call("sync",cmd,adminToken),[adminToken]);
+  const [expired,expire]=useState(false);
+  useEffect(()=>{expire(false)},[adminToken]);
   useEffect(()=>{
     function refresh(){setUser(login());setMembers([])}
     window.addEventListener("storage",refresh);
@@ -63,13 +69,15 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         if(stopped||!current||current.revision!==s.revision)return;
         const rows=snapshot(current);
         const extras:Extras={
-          challenge,accepted:prefs.accepted,
+          challenge,accepted:prefs.accepted,vote:prefs.vote,
+          reactions:prefs.reactions?.filter(r=>r.at>=Date.parse(start+"T00:00:00")-86400000),
           totals:prefs.totals?activityStats(personal(current),today).totals:undefined
         };
-        const payload={rows,...(challenge||extras.accepted||extras.totals?{extras}:{})};
+        const payload={rows,...(challenge||extras.accepted||extras.totals||extras.vote||extras.reactions?.length?{extras}:{})};
         const data=JSON.stringify(payload);
         const result=await call<Member[]>("sync",data===sent?null:{...payload,version},token);
         if(stopped)return;
+        expire(false);
         sent=data;
         const last=previous.current;
         if(alerts&&last?.token===token){
@@ -85,6 +93,8 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           for(const m of result){
             if(m.nick===me)continue;
             const old=last.members.find(a=>a.nick===m.nick);
+            if(m.extras?.reactions?.some(r=>r.to===me&&!old?.extras?.reactions?.some(o=>o.to===me&&o.at===r.at&&o.emoji===r.emoji)))
+              updates.push(m.nick+" реагирует на твою отметку");
             const c=m.extras?.challenge;
             if(c?.to===me&&c.week===start&&c.id!==old?.extras?.challenge?.id)updates.push(m.nick+" вызывает на дуэль");
             if(challenge&&challenge.to===m.nick&&m.extras?.accepted===challenge.id&&old?.extras?.accepted!==challenge.id)
@@ -99,7 +109,9 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         setMembers(result);
         info("Обновлено в "+new Date().toLocaleTimeString("ru"));
       }catch(e){
-        if(!stopped)info(e instanceof Error&&e.message.startsWith("Срок")?e.message:"Нет связи · повторим автоматически");
+        if(!stopped&&e instanceof Error&&e.message.startsWith("Срок")){
+          expire(true);setMembers([]);announce("");info("Доступ к клубу завершён. Дневник сохранён.");
+        }else if(!stopped)info("Нет связи · повторим автоматически");
       }finally{running=false}
     }
     void sync();
@@ -125,17 +137,25 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   }
   const banner=user?.alerts&&notice?<button className="clubLink" aria-live="polite" onClick={()=>announce("")}>{notice} · Скрыть</button>:null;
   return <>
+    {visible&&user&&!expired&&<div className="teamNav wrap">
+      {[["race","Гонка"],["duels","Дуэли"],["roster","Состав"],["feed","Лента"],["management","Управление"]].map(([id,label])=>
+        <button key={id} onClick={()=>{
+          const el=document.getElementById(id);
+          if(el instanceof HTMLDetailsElement)el.open=true;
+          el?.scrollIntoView({block:"start"});
+        }}>{label}</button>)}
+    </div>}
     {!visible&&banner}
     <Quick shared={!!user} showToday={showToday&&!visible} confirmed={mine?.rows} status={status}
-      arena={visible&&user?answer=><Arena board={board} me={user.nick} answer={answer}/>:undefined}/>
+      arena={visible&&user&&!expired?answer=><Arena board={board} me={user.nick} answer={answer}/>:undefined}/>
     {!visible&&<button className="clubLink" onClick={()=>{show(true);window.scrollTo(0,0)}} aria-label="Клуб">
       <Trophy/> Клуб <span>{mine?"№ "+place(mine.points)+" · "+mine.points+" очк.":"Соревнование недели"}</span><ChevronRight/>
     </button>}
     {visible&&<div className="teamPage stack">
       <section className="stack">
-      <div className="row"><h2>Клуб</h2><small>PRIME 3.0</small></div>
+      <div className="row"><h2>Клуб</h2><small>PRIME 3.1</small></div>
       <details><summary>Как начисляются очки</summary><p>{showDate(start)} — {showDate(shift(start,6))} · За день с подходами или отдельными упражнениями +1. За полностью выполненный и сохранённый план ещё +10 один раз в день, максимум трижды за неделю. При равенстве делим место.</p></details>
-      {!user?<form className="stack" onSubmit={e=>{
+      {expired?<><p>{status}</p><button onClick={reset}>Вернуться ко входу</button></>:!user?<form className="stack" onSubmit={e=>{
         e.preventDefault();
         void act(async()=>{
           const next=await call<Login>("join",{nick:nick.trim(),...(code.trim()?{code:code.trim().toLowerCase()}:{})});
@@ -153,15 +173,19 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           <code>{user.code}</code>
           <button onClick={()=>act(()=>navigator.clipboard.writeText(user.code))}>Скопировать код</button>
         </details>
+        <Management key={user.token} request={manage} vote={user.prefs?.vote}
+          revision={JSON.stringify(members.map(m=>[m.nick,m.extras?.vote]))}
+          choose={vote=>update({...user.prefs,vote})}
+          removed={nick=>{setMembers(ms=>ms.filter(m=>m.nick!==nick));filter("");info("Участник исключён")}}/>
         {banner}
         <label className="inline"><input type="checkbox" checked={!!user.alerts} onChange={e=>update(user.prefs??{},e.target.checked)}/>Уведомления в открытом PRIME</label>
         </>}
       </section>
-      {user&&<div className="teamGrid"><section className="stack">
+      {user&&!expired&&<div className="teamGrid"><section className="stack">
         <League board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
         <Board board={board} me={user.nick}/>
       </section><section className="stack">
-        <h3>Лента недели</h3>
+        <h3 id="feed">Лента недели</h3>
         <select aria-label="Участник в ленте" value={person} onChange={e=>filter(e.target.value)}>
           <option value="">Все участники</option>
           {board.map(m=><option key={m.nick}>{m.nick}</option>)}
@@ -171,6 +195,20 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           <b>{r.nick} · {r.date===today?"Сегодня":showDate(r.date)} · {new Date(r.at).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})}</b>
           <small>{r.quick?"Вне плана":r.complete?"План выполнен":"Часть тренировки"}</small>
           {r.blocks.map((b,j)=><div key={j}>{b.name} · {r.quick?formatSets(b.reps):b.reps.join(" + ")} {unitOf(b)}</div>)}
+          <div className="wrap reactions">
+            {(["🔥","💪","👏"] as const).map(emoji=>{
+              const same=(x:{to:string;at:number})=>x.to===r.nick&&x.at===r.at;
+              const fans=board.filter(m=>m.nick!==r.nick&&m.extras?.reactions?.some(x=>same(x)&&x.emoji===emoji));
+              const own=user.prefs?.reactions??[],chosen=own.some(x=>same(x)&&x.emoji===emoji);
+              if(user.nick===r.nick&&!fans.length)return null;
+              return <button key={emoji} title={fans.map(m=>m.nick).join(", ")} aria-label={"Реакция "+emoji+" · "+r.nick}
+                aria-pressed={chosen} disabled={user.nick===r.nick} onClick={()=>{
+                  const next=own.filter(x=>!same(x));
+                  if(!chosen)next.push({to:r.nick,at:r.at,emoji});
+                  update({...user.prefs,reactions:next.slice(-100)});
+                }}>{emoji} {fans.length||""}</button>;
+            })}
+          </div>
         </div>)}
         <button disabled={busy} onClick={()=>act(async()=>{
           if(!confirm("Удалить свои результаты из клуба и выйти?"))return;

@@ -1,3 +1,5 @@
+import {activities} from "./library";
+import {duelScore} from "./score";
 import {useState} from "react";
 import {day,id} from "./model";
 import {monday,type Extras,type Challenge,type ranking} from "./score";
@@ -7,6 +9,8 @@ type Board=ReturnType<typeof ranking>;
 export function League({board,me,prefs,change}:{
   board:Board;me:string;prefs:Extras;change:(v:Extras)=>void
 }){
+  const [exercise,selectExercise]=useState("");
+  const unit=activities.find(a=>a.name===exercise)?.unit??"подх.";
   const [to,pick]=useState(""),[goal,set]=useState("10");
   const [span,select]=useState<"current"|"all">("current");
   const week=monday(day()),month=day().slice(0,7);
@@ -22,12 +26,14 @@ export function League({board,me,prefs,change}:{
     const opponent=board.find(m=>m.nick===c.to);
     const accepted=opponent?.extras?.accepted===c.id;
     const outgoing=from.nick===me;
-    const diff=from.sets-(opponent?.sets??0);
+    const x=duelScore(from,c.exercise),y=opponent?duelScore(opponent,c.exercise):0;
+    const diff=x-y;
+    const measure=activities.find(a=>a.name===c.exercise)?.unit??"подх.";
     return <article className="compare" key={from.nick+c.id}>
       <b>{from.nick} против {c.to}</b>
-      <small>Цель · {c.target} подх. за неделю</small>
-      {accepted?<><strong>{from.sets} : {opponent!.sets}</strong>
-        <small>{diff===0?"Поровну":"Лидирует "+(diff>0?from.nick:c.to)} · {Math.max(from.sets,opponent!.sets)>=c.target?"Цель достигнута":"Идёт дуэль"}</small></>:
+      <small>{c.exercise??"Все подходы"} · цель {c.target} {measure} за неделю</small>
+      {accepted?<><strong>{x} : {y}</strong>
+        <small>{diff===0?"Поровну":"Лидирует "+(diff>0?from.nick:c.to)} · {Math.max(x,y)>=c.target?"Цель достигнута":"Идёт дуэль"}</small></>:
         <small>{!opponent?"Соперник вышел":outgoing?"Ждём ответа":"Тебя вызывают на дуэль"}</small>}
       {outgoing?<button onClick={()=>change({...prefs,challenge:undefined})}>Снять вызов</button>:
         <button onClick={()=>{
@@ -47,23 +53,27 @@ export function League({board,me,prefs,change}:{
       <Bar n={progress} max={Math.max(1,target)}/>
       <small>{progress} из {target} · {target&&progress===target?"🏆 Команда справилась":"До конца недели"}</small>
     </div>
-    <details>
+    <details id="duels">
       <summary>Дуэли недели{pending>0?" · Вызовов "+pending:""}</summary>
       <div className="stack">
-        <small>Считаем все отмеченные подходы с понедельника, включая сделанные до приглашения. Счёт общий для клуба и сбрасывается в понедельник. Можно отправить один вызов и принять один.</small>
+        <small>Считаем объём выбранного упражнения или число всех подходов с понедельника, включая сделанные до приглашения. Счёт общий для клуба и сбрасывается в понедельник. Можно отправить один вызов и принять один.</small>
         {board.map(m=>{
           const c=m.extras?.challenge;
           return c&&c.to===me&&c.week===week&&m.nick!==me?card(m,c):null;
         })}
         {mine&&offer?card(mine,offer):others.length?<form className="stack" onSubmit={e=>{
           e.preventDefault();
-          if(others.some(m=>m.nick===to))change({...prefs,challenge:{id:id(),week,to,target:Number(goal)}});
+          if(others.some(m=>m.nick===to))change({...prefs,challenge:{id:id(),week,to,target:Number(goal),exercise:exercise||undefined}});
         }}>
           <label>Соперник<select aria-label="Соперник" required value={to} onChange={e=>pick(e.target.value)}>
             <option value="">Выбери товарища</option>
             {others.map(m=><option key={m.nick}>{m.nick}</option>)}
           </select></label>
-          <label>Цель по подходам<input type="number" inputMode="numeric" min="1" max="1000" required value={goal} onChange={e=>set(e.target.value)}/></label>
+          <label>Упражнение дуэли<select aria-label="Упражнение дуэли" value={exercise} onChange={e=>selectExercise(e.target.value)}>
+            <option value="">Все подходы</option>
+            {[...activities].sort((a,b)=>a.name.localeCompare(b.name,"ru")).map(a=><option key={a.name} value={a.name}>{a.name} · {a.unit}</option>)}
+          </select></label>
+          <label>Цель, {unit}<input type="number" inputMode="numeric" min="1" max="1000000" required value={goal} onChange={e=>set(e.target.value)}/></label>
           <button disabled={!to}>Вызвать на дуэль</button>
         </form>:<small>Пригласи товарища в клуб.</small>}
       </div>

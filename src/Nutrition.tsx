@@ -1,3 +1,4 @@
+import {CoffeePanel} from "./Daily";
 import {Barcode} from "./Barcode";
 import {categories} from "./catalog";
 import { useState } from "react";
@@ -401,6 +402,7 @@ export function Nutrition() {
             )}
           </div>
         </section>
+        <CoffeePanel date={date}/>
         <section>
           <h2>Подбор блюда</h2>
           <p>{left>=0?"Осталось по цели · "+fmt(left)+" ккал":"Сверх цели · "+fmt(-left)+" ккал"} · Белок {fmt(j.protein)} / {fmt(p.protein)} г</p>

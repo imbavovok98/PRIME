@@ -35,8 +35,11 @@ test("validation, profile, habits, hydration, weight and theme", async ({
   await expect(p.locator("h1")).toHaveText("Начнём с вас");
   await setup(p);
   await btn(p, "Вода +250 мл").click();
+  await expect(p.locator("main")).not.toContainText(/кофе/i);
+  await tab(p,"Питание");
   await btn(p, "Контроль кофе").click();
   await expect(btn(p, "Контроль кофе")).toHaveAttribute("aria-pressed", "true");
+  await tab(p,"Сегодня");
   await btn(p, "Вес").click();
   await set(p, "Вес, кг", "73.5");
   await btn(p, "Сохранить").click();
@@ -49,7 +52,9 @@ test("validation, profile, habits, hydration, weight and theme", async ({
   await expect(p.getByText(/→ 69 кг/)).toBeVisible();
   await p.reload();
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
+  await tab(p,"Питание");
   await expect(btn(p, "Контроль кофе")).toHaveAttribute("aria-pressed", "true");
+  await tab(p,"Сегодня");
   await expect(p.locator(".metrics")).toContainText("250");
   await tab(p, "Прогресс");
   await expect(p.locator("main")).toContainText("73,5 кг");
@@ -177,6 +182,7 @@ test("offline reload under /PRIME/ and persistent journal", async ({
     "Offline test uses Chromium networking",
   );
   await setup(p);
+  await tab(p,"Питание");
   await btn(p, "Кофе +1").click();
   await expect(p.getByRole("status")).toBeVisible();
   await p.evaluate(async () => {
@@ -184,8 +190,8 @@ test("offline reload under /PRIME/ and persistent journal", async ({
   });
   await context.setOffline(true);
   await p.reload();
-  await expect(p.getByText(/Кофе · 1/)).toBeVisible();
   await tab(p, "Питание");
+  await expect(p.getByText(/Кофе · 1/)).toBeVisible();
   await expect(btn(p, "Добавить приём")).toBeVisible();
   await context.setOffline(false);
 });
@@ -227,11 +233,10 @@ test("rapid entries are serialized and symptoms prevent starting", async ({
   await p.locator(".quick").evaluate((el) => {
     const buttons = el.querySelectorAll("button");
     buttons[1].click();
-    buttons[3].click();
+    buttons[1].click();
     buttons[1].click();
   });
-  await expect(p.locator(".metrics")).toContainText("500");
-  await expect(p.getByText(/Кофе · 1/)).toBeVisible();
+  await expect(p.locator(".metrics")).toContainText("750");
   await btn(p, "Самочувствие").click();
   await set(p, "Сон, часов", "8");
   await p.getByLabel(/Острая боль/).check();
@@ -462,6 +467,7 @@ test("Разные подходы после перезапуска, испра�
 });
 
 test("Клуб • дуэль и добровольный рейтинг",async({page:a,browser})=>{
+  test.setTimeout(80000);
   const b=await browser.newPage({viewport:{width:360,height:800},timezoneId:"Europe/Berlin"});
   try {
     await setup(a);
@@ -483,9 +489,10 @@ test("Клуб • дуэль и добровольный рейтинг",async(
     await expect(b.locator(".teamPage")).toContainText("Альфа");
     for(const p of [a,b])await p.locator("summary").filter({hasText:"Дуэли недели"}).click();
     await a.getByLabel("Соперник",{exact:true}).selectOption({label:"Бета"},{timeout:12000});
+    await a.getByLabel("Упражнение дуэли",{exact:true}).selectOption("Отжимания");
     await btn(a,"Вызвать на дуэль").click();
     await btn(b,"Принять вызов").click({timeout:12000});
-    await expect(a.locator(".teamPage")).toContainText("1 : 0",{timeout:12000});
+    await expect(a.locator(".teamPage")).toContainText("17 : 0",{timeout:12000});
     for(const p of [a,b])await p.locator("summary").filter({hasText:"Рейтинг за месяц"}).click();
     const ranks=b.locator("details").filter({hasText:"Рейтинг за месяц"});
     await expect(ranks).toContainText("Пока никто");
@@ -494,6 +501,16 @@ test("Клуб • дуэль и добровольный рейтинг",async(
     await btn(b,"Всё время").click();
     await expect(ranks).toContainText("Альфа");
     await expect(b.locator(".teamPage")).not.toContainText("12.5 кг");
+    await btn(b,"Реакция 🔥 · Альфа").click();
+    await expect(btn(a,"Реакция 🔥 · Альфа")).toContainText("1",{timeout:12000});
+    await btn(a,"Управление").click();
+    await expect(a.locator("#management")).toContainText("Капитан · Альфа");
+    await btn(b,"Управление").click();
+    await expect(b.locator("#management")).toContainText("Капитан · Альфа");
+    await expect(btn(b,"Исключить Альфа")).toHaveCount(0);
+    a.once("dialog",d=>d.accept());
+    await btn(a,"Исключить Бета").click();
+    await expect(btn(b,"Вернуться ко входу")).toBeVisible({timeout:12000});
   }finally{await b.close()}
 });
 

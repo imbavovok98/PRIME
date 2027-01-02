@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { validActivity } from '../../vendor/prime/src/library';
+import { validActivity,activities } from '../../vendor/prime/src/library';
 
 export const joinSchema = z.strictObject({
   nick: z.string().trim().regex(/^[\p{L}\d _.-]{1,22}$/u),
@@ -15,8 +15,10 @@ export const entrySchema = z.strictObject({
 const totals=z.strictObject({days:z.int().min(0).max(100000),sets:z.int().min(0).max(100000000)});
 const extras=z.strictObject({
   totals:z.strictObject({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),current:totals,all:totals}).optional(),
-  challenge:z.strictObject({id:z.uuid(),week:z.iso.date(),to:z.string().regex(/^[\p{L}\d _.-]{1,22}$/u),target:z.int().min(1).max(1000)}).optional(),
+  challenge:z.strictObject({id:z.uuid(),week:z.iso.date(),to:z.string().regex(/^[\p{L}\d _.-]{1,22}$/u),target:z.int().min(1).max(1000000),exercise:z.string().max(80).refine(n=>activities.some(a=>a.name===n)).optional()}).optional(),
   accepted:z.uuid().optional(),
+  vote:z.string().regex(/^[a-f0-9]{32}$/).optional(),
+  reactions:z.array(z.strictObject({to:z.string().min(1).max(22),at:z.int().positive(),emoji:z.enum(["🔥","💪","👏"])})).max(100).optional(),
 });
 export const syncSchema = z.strictObject({rows:z.array(entrySchema).max(350),extras:extras.optional(),version:z.int().positive()});
 export function validDates(rows:z.infer<typeof entrySchema>[], now:number) {
