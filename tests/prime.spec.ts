@@ -135,7 +135,8 @@ test("recovery, workout timer, pause, reopen and finish", async ({
   await btn(p, "Далее").click();
   await btn(p, "Завершить тренировку").click();
   await btn(p, "Сохранить результат").click();
-  await expect(p.getByText(/сложность 3/)).toBeVisible();
+  await expect(p.locator("summary").filter({hasText:"сложность 3/5"})).toBeVisible();
+  await expect(p.locator(".event small").filter({hasText:"сложность 3/5"}).first()).toBeVisible();
 });
 test("JSON preview, invalid input, replace, CSV and reset", async ({
   page: p,
