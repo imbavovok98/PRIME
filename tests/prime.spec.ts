@@ -543,3 +543,51 @@ test("Обновление PRIME по кнопке сохраняет запис
   await Promise.all([p.waitForEvent("load",{timeout:20000}),btn(p,"Обновить PRIME").click()]);
   await expect(p.locator(".metrics")).toContainText("250");
 });
+
+test("Шаги, комментарии, пьедестал и ответ с главной",async({page:a,browser})=>{
+  test.setTimeout(85000);
+  const b=await browser.newPage({viewport:{width:360,height:800},timezoneId:"Europe/Berlin"});
+  try{
+    await setup(a);await setup(b);
+    await btn(a,"Отметить упражнение").click();
+    await set(a,"За подход, повт.","15");
+    await btn(a,"Выполнено · 15 повт.").click();
+    await btn(a,"Клуб").click();
+    await set(a,"Имя в клубе","Спорт");
+    await btn(a,"Создать клуб и делиться").click();
+    await a.getByText("Пригласить товарища",{exact:true}).click();
+    const code=await a.locator(".teamPage code").innerText();
+    await btn(b,"Клуб").click();
+    await set(b,"Имя в клубе","Ветер");
+    await set(b,"Код приглашения",code);
+    await btn(b,"Вступить и делиться").click();
+    await expect(b.locator(".podium")).toContainText("Спорт");
+    await expect(b.locator(".duelChart .bars")).toHaveCount(7);
+    await b.locator(".thread summary").first().click();
+    await b.getByLabel("Текст комментария").fill("Догоню!");
+    await btn(b,"Отправить").click();
+    await expect(a.locator(".thread summary").first()).toContainText("Комментарии · 1",{timeout:12000});
+    await a.locator(".thread summary").first().click();
+    await expect(a.locator(".reply")).toContainText("Догоню!");
+    await btn(b,"Удалить комментарий").click();
+    await expect(a.locator(".reply")).toHaveCount(0,{timeout:12000});
+    await a.getByText("Подключить шаги",{exact:true}).click();
+    await btn(a,"Разрешить передачу и создать ключ").click();
+    const token=await a.getByLabel("Личный ключ шагов").inputValue();
+    expect(token).toHaveLength(72);
+    const date=await a.evaluate(()=>new Date().toLocaleDateString("sv-SE"));
+    const send=async(key:string,steps:number)=> (await a.request.post(new URL("/club/sync",a.url()).href,{headers:{Authorization:key},data:{date,steps}})).status();
+    expect(await send("9".repeat(72),123)).toBe(401);
+    await expect.poll(()=>send(token,6000)).toBe(200);
+    expect(await send(token,6100)).toBe(200);
+    await expect(b.locator("#steps")).toContainText("Health Connect",{timeout:14000});
+    await expect(b.locator("#steps .stepPerson strong").first()).toHaveText(/6\s?100/);
+    await btn(b,"Закрыть").click();
+    await expect(b.locator(".chase")).toContainText("Спорт",{timeout:10000});
+    await btn(b,"Ответить · Отжимания").click();
+    await expect(b.locator("dialog select").last()).toHaveValue("Отжимания");
+    a.once("dialog",d=>d.accept());
+    await btn(a,"Отключить и убрать шаги").click();
+    await expect.poll(()=>send(token,6200)).toBe(401);
+  }finally{await b.close()}
+});

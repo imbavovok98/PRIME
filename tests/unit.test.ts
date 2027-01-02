@@ -385,3 +385,41 @@ it("Для старой команды обязательно единоглас
   expect((await kick("a")).status).toBe(200);
   expect(removed).toEqual(["b"]);
 });
+
+import {dailyRivals,weekSeries,mergeWins,podium} from "../src/score";
+import {newRecord} from "../src/Results";
+import {appleSteps} from "../src/pulse";
+import {stepInput,writeSteps,preserveSteps} from "../hosting/prime-club-steps";
+it("Архив не удваивает воскресенье, график и главная учитывают отрыв, при ничьей нет победы",()=>{
+  const date="2027-01-03";
+  const member=(nick:string,n:number)=>({nick,rows:[{date,at:1,complete:false,blocks:[{name:"Отжимания",reps:[n]}]}]});
+  const board=ranking([member("А",60),member("Б",45)],date);
+  expect(podium(board).map(p=>p.length)).toEqual([2,0,0]);
+  expect(dailyRivals(board,"Б",date)[0]).toMatchObject({need:16,nick:"А"});
+  expect(weekSeries(board,"Отжимания · повт.",date)[6]?.get("А")).toBe(60);
+  const win=mergeWins([],board,date);
+  expect(mergeWins(win,board,date)).toEqual(win);
+  expect(mergeWins(win,[],"2027-01-04")).toEqual(win);
+  expect(mergeWins(win,[],"2027-05-01")).toEqual([]);
+  expect(mergeWins(win,[member("А",5),member("Б",5)],date)).toEqual([]);
+});
+it("Новый рекорд только при улучшении",()=>{
+  const r={date:day(),name:"Подтягивания",unit:"повт.",count:1,kg:0,best:5,total:5};
+  expect(newRecord([], [r])).toBe("");
+  expect(newRecord([r], [r])).toBe("");
+  expect(newRecord([r], [{...r,best:8}])).toContain("5 → 8");
+});
+it("Импорт шагов разделяет источники, повторная отправка меняет дневную сумму",async()=>{
+  const xml=new Blob(["Часы","Телефон","Часы"].map(n=>'<Record type="HKQuantityTypeIdentifierStepCount" sourceName="'+n+'" startDate="2027-01-01 14:00:00 +0300" value="100"/>'));
+  const sources=await appleSteps(xml,"2027-01-01","2027-01-01");
+  expect(sources.get("Часы")?.get("2027-01-01")).toBe(200);
+  expect(sources.get("Телефон")?.get("2027-01-01")).toBe(100);
+  const rows=[{extras:{stepProof:"x"}}];
+  const update=stepInput.parse({date:day(),steps:6000});
+  expect(writeSteps(rows,"wrong",update)).toBe(false);
+  expect(writeSteps(rows,"x",update)).toBe(true);
+  writeSteps(rows,"x",{...update,steps:6500});
+  expect(preserveSteps(rows,"x").map(s=>s.count)).toEqual([6500]);
+  expect(preserveSteps(rows,"wrong")).toEqual([]);
+  expect(stepInput.safeParse({date:day(),steps:-1}).success).toBe(false);
+});
