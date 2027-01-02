@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {day,shift,fmt,showDate,week,quickValues,sum,type State} from "./model";
 import {unitOf} from "./library";
-import {monday,type Member} from "./score";
+import {activityStats,monday,type Member} from "./score";
 import {useApp,Bar} from "./ui";
 
 export function Board({board,me}:{board:ReturnType<typeof import("./score").ranking>;me:string}){
@@ -50,10 +50,10 @@ export function Board({board,me}:{board:ReturnType<typeof import("./score").rank
 }
 
 export function personal(s:State){
-  const rows=(s.quick??[]).map(q=>({date:q.date,name:q.name,unit:q.unit,count:q.count,best:Math.max(...quickValues(q)),total:sum(quickValues(q))}));
+  const rows=(s.quick??[]).map(q=>({date:q.date,name:q.name,unit:q.unit,count:q.count,kg:q.loadKg??0,best:Math.max(...quickValues(q)),total:sum(quickValues(q))}));
   for(const w of s.sessions)for(const b of w.blocks){
     const sets=b.sets.filter(t=>t.done);
-    if(sets.length)rows.push({date:w.date,name:b.name,unit:unitOf(b)||"повт.",count:sets.length,
+    if(sets.length)rows.push({date:w.date,name:b.name,unit:unitOf(b)||"повт.",count:sets.length,kg:Math.max(...sets.map(t=>t.kg)),
       best:Math.max(...sets.map(t=>t.reps)),total:sets.reduce((n,t)=>n+t.reps,0)});
   }
   return rows;
@@ -61,7 +61,9 @@ export function personal(s:State){
 export function WeekGoal(){
   const {s,save}=useApp();
   const today=day(),start=monday(today),goal=s.settings.activeDays??3;
-  const rows=personal(s).filter(r=>r.date>=start&&r.date<=today);
+  const history=personal(s);
+  const stats=activityStats(history,today);
+  const rows=history.filter(r=>r.date>=start&&r.date<=today);
   const days=new Set(rows.map(r=>r.date));
   return <section className="weekGoal">
     <div className="row"><b>{days.size>=goal?"Цель выполнена":"Активные дни"} · {days.size} из {goal}</b>
@@ -75,6 +77,14 @@ export function WeekGoal(){
         {w}<small>{days.has(date)?"✓":date>today?"":"·"}</small>
       </span>;
     })}</div>
+    <div className="wrap">
+      <b>Серия · {stats.streak} дн.</b><small>Рекорд · {stats.best} дн.</small>
+    </div>
+    <details><summary>Медали · {[stats.totals.all.days>0,stats.best>=3,stats.totals.all.days>=10,stats.totals.all.sets>=100].filter(Boolean).length} из 4</summary>
+      {[[stats.totals.all.days,1,"Первый активный день"],[stats.best,3,"Три дня подряд"],[stats.totals.all.days,10,"Десять активных дней"],[stats.totals.all.sets,100,"Сто подходов"]].map(([n,k,title])=>
+        <div className="line" key={title}>{Number(n)>=Number(k)?"🏅":"○"} {title} · {Math.min(Number(n),Number(k))}/{k}</div>)}
+      <small>Серия считается по календарным дням с подходами. Сегодня можно продолжить вчерашнюю серию.</small>
+    </details>
     <small>Учитываются отмеченные подходы в плане и вне его. За неделю · {rows.reduce((n,r)=>n+r.count,0)} подх.</small>
   </section>;
 }
@@ -87,6 +97,7 @@ export function Records({first,end}:{first:string;end:string}){
   const names=[...new Set(rows.map(key))].sort((a,b)=>a.localeCompare(b,"ru"));
   const selected=names.includes(choice)?choice:names[0];
   const list=rows.filter(r=>key(r)===selected);
+  const maxKg=list.reduce((n,r)=>Math.max(n,r.kg),0);
   const dates=new Map<string,number>();
   for(const r of list)dates.set(r.date,(dates.get(r.date)??0)+r.total);
   const best=[...dates].sort((a,b)=>b[1]-a[1])[0];
@@ -100,7 +111,7 @@ export function Records({first,end}:{first:string;end:string}){
         <div><small>За подход</small><b>{list.reduce((n,r)=>Math.max(n,r.best),0)}</b></div>
         <div><small>{showDate(best[0])} · максимум</small><b>{best[1]}</b></div>
         <div><small>Всего</small><b>{list.reduce((n,r)=>n+r.total,0)}</b></div>
-      </div></>:<small>Запиши первое упражнение, чтобы увидеть рекорд.</small>}
+      </div>{maxKg>0&&<b>Рабочий вес · максимум {fmt(maxKg)} кг</b>}</>:<small>Запиши первое упражнение, чтобы увидеть рекорд.</small>}
     <details><summary>Сравнить замеры тела</summary>
       {["Вес","Талия","Живот","Бёдра","Грудь","Рука","Бедро","Голень","Шея"].map(kind=>{
         const a=logs.filter(l=>l.kind===kind),last=a.at(-1),unit=kind==="Вес"?"кг":"см";

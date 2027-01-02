@@ -451,3 +451,39 @@ test("Разные подходы после перезапуска, испра�
   await expect(p.locator(".extras")).toContainText("24 повт.");
   await expect(p.locator(".extras .line")).toHaveCount(1);
 });
+
+test("Клуб • дуэль и добровольный рейтинг",async({page:a,browser})=>{
+  const b=await browser.newPage({viewport:{width:360,height:800},timezoneId:"Europe/Berlin"});
+  try {
+    await setup(a);
+    await setup(b);
+    await btn(a,"Отметить упражнение").click();
+    await set(a,"За подход, повт.","17");
+    await a.getByPlaceholder("Без веса").fill("12.5");
+    await btn(a,"Выполнено · 17 повт.").click();
+    await expect(a.locator(".extras")).toContainText("12.5 кг");
+    await btn(a,"Клуб").click();
+    await set(a,"Имя в клубе","Альфа");
+    await btn(a,"Создать клуб и делиться").click();
+    await a.locator("summary").filter({hasText:"Пригласить товарища"}).click();
+    const code=await a.locator("dialog code").innerText();
+    await btn(b,"Клуб").click();
+    await set(b,"Имя в клубе","Бета");
+    await set(b,"Код приглашения",code);
+    await btn(b,"Вступить и делиться").click();
+    await expect(b.locator("dialog")).toContainText("Альфа");
+    for(const p of [a,b])await p.locator("summary").filter({hasText:"Дуэли недели"}).click();
+    await a.getByLabel("Соперник",{exact:true}).selectOption({label:"Бета"},{timeout:12000});
+    await btn(a,"Вызвать на дуэль").click();
+    await btn(b,"Принять вызов").click({timeout:12000});
+    await expect(a.locator("dialog")).toContainText("1 : 0",{timeout:12000});
+    for(const p of [a,b])await p.locator("summary").filter({hasText:"Рейтинг за месяц"}).click();
+    const ranks=b.locator("details").filter({hasText:"Рейтинг за месяц"});
+    await expect(ranks).toContainText("Пока никто");
+    await a.getByLabel("Делиться итогами").check();
+    await expect(ranks).toContainText("1 дн. · 1 подх.",{timeout:12000});
+    await btn(b,"Всё время").click();
+    await expect(ranks).toContainText("Альфа");
+    await expect(b.locator("dialog")).not.toContainText("12.5 кг");
+  }finally{await b.close()}
+});

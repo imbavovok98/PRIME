@@ -20,7 +20,13 @@ const join = z.strictObject({
   nick:z.string().trim().regex(/^[\p{L}\d _.-]{1,22}$/u),
   code:z.string().regex(/^[a-f0-9]{24}$/).optional(),
 });
-const sync = z.strictObject({rows:z.array(entry).max(350), version:z.int().positive()});
+const totals=z.strictObject({days:z.int().min(0).max(100000),sets:z.int().min(0).max(100000000)});
+const extras=z.strictObject({
+  totals:z.strictObject({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),current:totals,all:totals}).optional(),
+  challenge:z.strictObject({id:z.uuid(),week:z.iso.date(),to:z.string().regex(/^[\p{L}\d _.-]{1,22}$/u),target:z.int().min(1).max(1000)}).optional(),
+  accepted:z.uuid().optional(),
+});
+const sync = z.strictObject({rows:z.array(entry).max(350),extras:extras.optional(), version:z.int().positive()});
 
 export function club(file:string) {
   const db=new DatabaseSync(file);
@@ -65,14 +71,19 @@ export function club(file:string) {
       }
       if(req.url!=="/club/sync")return reply(404);
       if(body!==null){
-        const {rows,version}=sync.parse(body);
+        const {rows,version,extras:extra}=sync.parse(body);
         if(rows.some(r=>Math.abs(Date.parse(r.date+"T12:00Z")-now)>8*86400000 ||
           Math.abs(r.at-Date.parse(r.date+"T12:00Z"))>86400000 || r.at>now+300000))return reply(400);
         db.prepare("UPDATE members SET data=?,version=?,seen=? WHERE token=? AND version<?")
-          .run(JSON.stringify(rows),version,now,key,version);
+          .run(JSON.stringify(extra?[{...rows[0],extras:extra},...rows.slice(1)]:rows),version,now,key,version);
       }
       const members=db.prepare("SELECT nick,data FROM members WHERE room=?").all(user.room);
-      reply(200,members.map(m=>({nick:m.nick,rows:JSON.parse(String(m.data))})));
+      reply(200,members.map(m=>{
+        const rows=JSON.parse(String(m.data));
+        const extra=rows[0]?.extras;
+        if(extra){delete rows[0].extras;if(!rows[0].date)rows.shift()}
+        return {nick:m.nick,rows,extras:extra};
+      }));
     } catch { reply(400) }
   }
   return {api,close(){clearInterval(cleanup);db.close()}};

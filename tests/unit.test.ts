@@ -297,3 +297,18 @@ it("Подходы вне плана сохраняют объём, рекорд
   for(const perSet of [[20],[19,15,12],[20,15,0],[20,1.5,2]])
     expect(()=>parse({...s,quick:[{...entry,perSet}]})).toThrow();
 });
+
+import {activityStats} from "../src/score";
+it("Дни и серии на границе года, без будущих записей",()=>{
+  const rows=["2026-12-31","2027-01-01","2027-01-01","2027-01-05"].map(date=>({date,count:2}));
+  expect(activityStats(rows,"2027-01-02")).toEqual({best:2,streak:2,totals:{month:"2027-01",current:{days:1,sets:4},all:{days:2,sets:6}}});
+  expect(activityStats(rows,"2027-01-03").streak).toBe(0);
+});
+it("Рабочий вес остаётся в личных данных",()=>{
+  const s=fresh();
+  s.quick=[{...stamp(),name:"Отжимания",unit:"повт.",date:day(),count:3,reps:12,loadKg:12.5}];
+  const saved=parse(JSON.parse(JSON.stringify(s)));
+  expect(personal(saved)[0].kg).toBe(12.5);
+  expect(csv(saved)).toContain("12.5 кг");
+  expect(JSON.stringify(snapshot(saved))).not.toContain("12.5");
+});

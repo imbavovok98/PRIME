@@ -223,6 +223,7 @@ const data = z
     recovery: z.array(recovery),
     sessions: z.array(session),
     quick: z.array(daily.extend({name:label,reps:z.int().min(1).max(9999),count:z.int().min(1).max(12),unit:label,
+      loadKg:num(500).optional(),
       perSet:z.array(z.int().min(1).max(9999)).min(1).max(12).optional(),
     }).refine(q=>!q.perSet||(q.perSet.length===q.count&&q.perSet[0]===q.reps))).optional(),
     foods: z.array(
@@ -343,7 +344,7 @@ export function csv(s: State) {
         ),
       ]);
   for (const q of s.quick ?? [])
-    rows.push([q.date,"Упражнение",q.name,sum(quickValues(q)),q.unit]);
+    rows.push([q.date,"Упражнение",q.name,sum(quickValues(q)),q.unit+(q.loadKg?" × "+q.loadKg+" кг":"")]);
   for (const w of s.sessions)
     for (const b of w.blocks)
       for (const t of b.sets)

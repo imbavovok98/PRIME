@@ -23,18 +23,19 @@ export function Quick({shared,showToday,confirmed,status}:{
   const duplicate=own&&choices.find(a=>normalize(a.name)===normalize(item.name));
   const allowed=!!item.name&&!duplicate&&validActivity(item.name,item.unit);
   const [amount,change]=useState(String(choices.find(a=>a.name===name)?.reps??10)),[count,sets]=useState("1");
+  const [weight,weigh]=useState("");
   const [editing,edit]=useState<QuickEntry|null>(null);
   const [individual,split]=useState<string[]|null>(null);
   const countNumber=Number(count);
   const values=individual?.map(Number)??(Number.isInteger(countNumber)&&countNumber>0&&countNumber<=12?Array<number>(countNumber).fill(Number(amount)):[]);
   const ready=allowed&&values.length>0&&values.every(n=>Number.isInteger(n)&&n>=1&&n<=9999);
-  function close(){show(false);edit(null);split(null);custom(false);query("");group("Все");rename("");sets("1")}
+  function close(){weigh("");show(false);edit(null);split(null);custom(false);query("");group("Все");rename("");sets("1")}
   function loadEntry(q:QuickEntry,correct:boolean){
-    choose(q.name);sets(String(q.count));change(String(q.reps));
+    choose(q.name);weigh(q.loadKg?String(q.loadKg):"");sets(String(q.count));change(String(q.reps));
     split(q.perSet?.map(String)??null);edit(correct?q:null);show(true);
   }
   function choose(next:string){
-    split(null);
+    weigh("");split(null);
     const a=choices.find(x=>x.name===next);
     if(!a)return;
     custom(false);query("");group("Все");pick(a.name);change(String(a.reps));sets("1");
@@ -56,7 +57,7 @@ export function Quick({shared,showToday,confirmed,status}:{
       {(all?recent:recent.slice(0,3)).map(q=><div className="line" key={q.id}>
         <div className="grow">
           <b>{q.name}</b>
-          <div>{formatSets(quickValues(q))} {q.unit}</div>
+          <div>{formatSets(quickValues(q))} {q.unit}{q.loadKg?" · "+q.loadKg+" кг":""}</div>
           <small>{new Date(q.created).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · {delivery(q)}</small>
         </div>
         <div style={{display:"grid"}}>
@@ -73,7 +74,7 @@ export function Quick({shared,showToday,confirmed,status}:{
         if(busy||!ready)return;
         wait(true);
         const ok=await save(d=>{
-          const fields={name:item.name,unit:item.unit,reps:values[0],count:values.length,perSet:individual?values:undefined};
+          const fields={loadKg:item.unit==="повт."&&Number(weight)>0?Number(weight):undefined,name:item.name,unit:item.unit,reps:values[0],count:values.length,perSet:individual?values:undefined};
           if(editing){
             const entry=d.quick?.find(q=>q.id===editing.id);
             if(!entry)throw Error("Запись удалена");
@@ -85,7 +86,7 @@ export function Quick({shared,showToday,confirmed,status}:{
       }}>
         <div className="wrap">
           <button type="button" aria-pressed={!own} onClick={()=>custom(false)}>Каталог · {choices.length}</button>
-          <button type="button" aria-pressed={own} onClick={()=>{custom(true);rename(search);change("");sets("1");split(null)}}>Своё упражнение</button>
+          <button type="button" aria-pressed={own} onClick={()=>{custom(true);rename(search);weigh("");change("");sets("1");split(null)}}>Своё упражнение</button>
         </div>
         {own?<>
           <label>Название упражнения<input required maxLength={60} value={title} placeholder="Например, тяга саней" onChange={e=>rename(e.target.value)}/></label>
@@ -94,8 +95,8 @@ export function Quick({shared,showToday,confirmed,status}:{
             <small>{title&&!validName(item.name)?"Начни с буквы или цифры. Убери специальные символы.":"После сохранения ищи упражнение в группе «Мои». Название будет видно клубу."}</small>}
         </>:<>
           {!editing&&history.length>0&&<div className="wrap">{[...new Set(history.map(q=>q.name))].slice(0,3).map(n=><button className="link" type="button" key={n} onClick={()=>choose(n)}>{n}</button>)}</div>}
-          <input type="search" aria-label="Поиск упражнения" placeholder="Найти упражнение" value={search} onChange={e=>{query(e.target.value);pick("");change("");sets("1");split(null)}}/>
-          <select aria-label="Группа упражнений" value={category} onChange={e=>{group(e.target.value);pick("");change("");sets("1");split(null)}}>
+          <input type="search" aria-label="Поиск упражнения" placeholder="Найти упражнение" value={search} onChange={e=>{query(e.target.value);pick("");weigh("");change("");sets("1");split(null)}}/>
+          <select aria-label="Группа упражнений" value={category} onChange={e=>{group(e.target.value);pick("");weigh("");change("");sets("1");split(null)}}>
             {["Все",...new Set(choices.map(a=>a.category))].map(g=><option key={g}>{g}</option>)}
           </select>
           {selected?<label>Упражнение<select value={item.name} onChange={e=>choose(e.target.value)}>
@@ -122,12 +123,14 @@ export function Quick({shared,showToday,confirmed,status}:{
           <label className="grow">Подходов<input type="number" inputMode="numeric" min="1" max="12" required value={count} onChange={e=>sets(e.target.value)}/></label>
           <label className="grow">За подход, {item.unit}<input required type="number" inputMode="numeric" min="1" max="9999" value={amount} onChange={e=>change(e.target.value)}/></label>
         </div>}
+        {item.unit==="повт."&&<label>Рабочий вес, кг<input type="number" step="0.01" min="0" max="500" inputMode="decimal" placeholder="Без веса" value={weight} onChange={e=>weigh(e.target.value)}/>
+          <small>Один вес для всех подходов. Только в личном дневнике.{Number(weight)>0&&ready?" Объём · "+(sum(values)*Number(weight)).toLocaleString("ru")+" кг":""}</small></label>}
         <small>{shared?"Клуб увидит упражнение, время и результат.":"Сохранится на телефоне. После вступления в клуб команда увидит отметки текущей недели."}</small>
         <button className="primary" disabled={busy||!ready}>{editing?"Сохранить":"Выполнено"} · {ready?sum(values):0} {item.unit}</button>
       </form>
       {history.length>0&&<details><summary>Мои отметки ({history.length})</summary>
         {history.map(q=><div className="line" key={q.id}>
-          <div className="grow">{q.name}<small>{showDate(q.date)} · {new Date(q.created).toLocaleTimeString("ru")} · {formatSets(quickValues(q))} {q.unit}</small></div>
+          <div className="grow">{q.name}<small>{showDate(q.date)} · {new Date(q.created).toLocaleTimeString("ru")} · {formatSets(quickValues(q))} {q.unit}{q.loadKg?" · "+q.loadKg+" кг":""}</small></div>
           <button disabled={busy} onClick={()=>loadEntry(q,true)}>Исправить</button>
           <button disabled={busy} onClick={async()=>{
             if(!confirm("Убрать отметку из дневника и ленты клуба?"))return;

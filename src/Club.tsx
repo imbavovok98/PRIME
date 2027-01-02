@@ -1,5 +1,7 @@
-import {Board} from "./Results";
-import { useState,useEffect } from "react";
+import {League} from "./League";
+import {activityStats,type Extras} from "./score";
+import {Board,personal} from "./Results";
+import { useState,useEffect,useRef } from "react";
 import { Trophy, ChevronRight } from "lucide-react";
 import { Modal,useApp } from "./ui";
 import { day,showDate,shift,read,formatSets } from "./model";
@@ -7,7 +9,7 @@ import { unitOf } from "./library";
 import { Quick } from "./Quick";
 import { ranking,monday,snapshot,type Member } from "./score";
 
-type Login={nick:string;code:string;token:string};
+type Login={nick:string;code:string;token:string;prefs?:Extras;alerts?:boolean};
 const key="prime.club.v1";
 function login():Login|null{
   try{return JSON.parse(localStorage.getItem(key)||"null")}catch{return null}
@@ -31,6 +33,14 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   const [user,setUser]=useState(login),[members,setMembers]=useState<Member[]>([]),
     [person,filter]=useState(""),[busy,wait]=useState(false),[error,fail]=useState(""),
     [nick,name]=useState(""),[code,invite]=useState(""),[status,info]=useState("");
+  const previous=useRef<{token:string;members:Member[]}|null>(null);
+  const [notice,announce]=useState("");
+  function update(prefs:Extras,alerts=user?.alerts){
+    if(!user||login()?.token!==user.token)return;
+    const next={...user,prefs,alerts};
+    try{localStorage.setItem(key,JSON.stringify(next));setUser(next);if(!alerts)announce("");info("Отправляем изменения…")}
+    catch{fail("Настройки клуба не сохранены")}
+  }
   const today=day(),start=monday(today);
   useEffect(()=>{
     function refresh(){setUser(login());setMembers([])}
@@ -41,7 +51,8 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   useEffect(()=>{
     if(!user)return;
     let stopped=false,running=false,sent="";
-    const token=user.token;
+    const {token,prefs={},nick:me,alerts}=user;
+    const challenge=prefs.challenge?.week===start?prefs.challenge:undefined;
     async function sync(){
       if(stopped||running||document.hidden||login()?.token!==token)return;
       running=true;
@@ -50,10 +61,32 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         const current=await read();
         if(stopped||!current||current.revision!==s.revision)return;
         const rows=snapshot(current);
-        const data=JSON.stringify(rows);
-        const result=await call<Member[]>("sync",data===sent?null:{rows,version},token);
+        const extras:Extras={
+          challenge,accepted:prefs.accepted,
+          totals:prefs.totals?activityStats(personal(current),today).totals:undefined
+        };
+        const payload={rows,...(challenge||extras.accepted||extras.totals?{extras}:{})};
+        const data=JSON.stringify(payload);
+        const result=await call<Member[]>("sync",data===sent?null:{...payload,version},token);
         if(stopped)return;
         sent=data;
+        const last=previous.current;
+        if(alerts&&last?.token===token){
+          const updates:string[]=[];
+          for(const m of result){
+            if(m.nick===me)continue;
+            const old=last.members.find(a=>a.nick===m.nick);
+            const c=m.extras?.challenge;
+            if(c?.to===me&&c.week===start&&c.id!==old?.extras?.challenge?.id)updates.push(m.nick+" вызывает на дуэль");
+            if(challenge&&challenge.to===m.nick&&m.extras?.accepted===challenge.id&&old?.extras?.accepted!==challenge.id)
+              updates.push(m.nick+" принимает вызов");
+            const at=old?.rows[0]?.at??0;
+            const row=m.rows[0];
+            if(row&&row.at>at)updates.push(m.nick+" · "+row.blocks.map(b=>b.name+" "+b.reps.join("+")+" "+unitOf(b)).join(", "));
+          }
+          if(updates.length)announce(updates.join(" • "));
+        }
+        previous.current={token,members:result};
         setMembers(result);
         info("Обновлено в "+new Date().toLocaleTimeString("ru"));
       }catch(e){
@@ -69,19 +102,21 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
       window.removeEventListener("online",sync);
       document.removeEventListener("visibilitychange",sync);
     };
-  },[user,s.revision,today,visible]);
+  },[user,s.revision,today,start,visible]);
   const board=ranking(members,today);
   const mine=board.find(m=>m.nick===user?.nick);
   const place=(points:number)=>board.findIndex(m=>m.points===points)+1;
   const feed=board.flatMap(m=>m.rows.map(r=>({...r,nick:m.nick}))).sort((a,b)=>b.at-a.at);
   function reset(){
-    filter("");unlink();setUser(null);setMembers([]);invite("");info("");fail("");
+    announce("");previous.current=null;filter("");unlink();setUser(null);setMembers([]);invite("");info("");fail("");
   }
   async function act(job:()=>Promise<void>){
     wait(true);fail("");
     try{await job()}catch(e){fail(e instanceof Error&&/[а-я]/i.test(e.message)?e.message:"Нет связи с сервером клуба. Попробуйте ещё раз.")}finally{wait(false)}
   }
+  const banner=user?.alerts&&notice?<button className="clubLink" aria-live="polite" onClick={()=>announce("")}>{notice} · Скрыть</button>:null;
   return <>
+    {!visible&&banner}
     <Quick shared={!!user} showToday={showToday} confirmed={mine?.rows} status={status}/>
     <button className="clubLink" onClick={()=>show(true)} aria-label="Клуб">
       <Trophy/> Клуб <span>{mine?"№ "+place(mine.points)+" · "+mine.points+" очк.":"Соревнование недели"}</span><ChevronRight/>
@@ -107,6 +142,9 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           <code>{user.code}</code>
           <button onClick={()=>act(()=>navigator.clipboard.writeText(user.code))}>Скопировать код</button>
         </details>
+        {banner}
+        <label className="inline"><input type="checkbox" checked={!!user.alerts} onChange={e=>update(user.prefs??{},e.target.checked)}/>Уведомления в открытом PRIME</label>
+        <League board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
         <Board board={board} me={user.nick}/>
         <h3>Лента недели</h3>
         <select aria-label="Участник в ленте" value={person} onChange={e=>filter(e.target.value)}>

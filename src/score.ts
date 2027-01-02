@@ -1,7 +1,14 @@
 import { day, shift, weekday, quickValues, type State } from "./model";
 import { activities, validActivity } from "./library";
 
-export type Member = {nick:string; rows: ReturnType<typeof snapshot>};
+export type Totals={days:number;sets:number};
+export type Challenge={id:string;week:string;to:string;target:number};
+export type Extras={
+  totals?:{month:string;current:Totals;all:Totals};
+  challenge?:Challenge;
+  accepted?:string;
+};
+export type Member = {nick:string;extras?:Extras; rows: ReturnType<typeof snapshot>};
 export const monday = (today:string) => shift(today,-weekday(today));
 
 export function snapshot(s:State, today=day()){
@@ -30,6 +37,24 @@ export function ranking(members:Member[],today=day()){
     const wins=new Set(rows.filter(r=>r.complete&&!r.quick).map(r=>r.date));
     const days=new Set(rows.filter(r=>r.blocks.some(b=>b.reps.length)).map(r=>r.date)).size;
     const sets=rows.reduce((n,r)=>n+r.blocks.reduce((v,b)=>v+b.reps.length,0),0);
-    return {nick:m.nick,rows,days,sets,points:10*Math.min(3,wins.size)+days};
+    return {nick:m.nick,extras:m.extras,rows,days,sets,points:10*Math.min(3,wins.size)+days};
   }).sort((a,b)=>b.points-a.points||a.nick.localeCompare(b.nick,"ru"));
+}
+
+export function activityStats(rows:{date:string;count:number}[],today=day()){
+  const dates=new Map<string,number>();
+  for(const row of rows)if(row.count>0&&row.date<=today)
+    dates.set(row.date,(dates.get(row.date)??0)+row.count);
+  const month=today.slice(0,7);
+  const current={days:0,sets:0},all={days:dates.size,sets:0};
+  let best=0,chain=0,previous="";
+  for(const date of [...dates.keys()].sort()){
+    const n=dates.get(date)!;
+    all.sets+=n;
+    if(date.startsWith(month)){current.days++;current.sets+=n}
+    chain=previous&&shift(previous,1)===date?chain+1:1;
+    best=Math.max(best,chain);
+    previous=date;
+  }
+  return {totals:{month,current,all},best,streak:previous>=shift(today,-1)?chain:0};
 }

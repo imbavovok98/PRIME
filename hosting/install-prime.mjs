@@ -12,6 +12,7 @@ const inputs=[
   "src/model.ts",
   "src/Progress.tsx",
   "src/Club.tsx",
+  "src/League.tsx",
   "src/main.tsx",
   "src/style.css",
   "src/Barcode.tsx",
@@ -20,6 +21,7 @@ const inputs=[
   "src/Workouts.tsx"
 ];
 const destinations=inputs.map(p=>[p,'vendor/prime/'+p]);
+destinations.push(['hosting/prime-club.server.ts','src/lib/prime-club.server.ts']);
 destinations.push(['hosting/prime-club-schema.ts','src/lib/prime-club-schema.ts']);
 for(const p of ['vendor/prime/src/Club.tsx','src/lib/prime-club-schema.ts','scripts/build-prime.ts']){
   if(!existsSync(p))throw Error('Запустите в корне проекта PRIME в Lovable. Нет '+p);
