@@ -487,3 +487,20 @@ test("Клуб • дуэль и добровольный рейтинг",async(
     await expect(b.locator("dialog")).not.toContainText("12.5 кг");
   }finally{await b.close()}
 });
+
+test("Блин · быстрый толчок и вращения в плане",async({page:p})=>{
+  await setup(p);
+  await btn(p,"Отметить упражнение").click();
+  await p.getByLabel("Группа упражнений").selectOption({label:"Блин"});
+  await set(p,"Поиск упражнения","толчок блина перед собой");
+  await set(p,"За подход, повт.","12");
+  await btn(p,"Выполнено · 12 повт.").click();
+  await expect(p.locator(".extras")).toContainText("Толчок блина перед собой");
+  await tab(p,"Тренировки");
+  await p.getByText("Добавить из расширенного каталога",{exact:true}).click();
+  await set(p,"Поиск для плана","вращения вокруг оси");
+  await btn(p,"В план · Вращение блина вокруг своей оси").click();
+  await expect(btn(p,"Убрать Вращение блина вокруг своей оси")).toBeVisible();
+  await set(p,"Поиск для плана","приседания с блином");
+  await expect(btn(p,"В план · Присед с блином")).toBeVisible();
+});

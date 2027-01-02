@@ -252,10 +252,10 @@ it("Пульс BLE и последний замер дня XML",async()=>{
   expect(await applePulse(xml,"2026-12-29","2027-01-01")).toEqual([{date:"2027-01-01",time:"12:00",amount:81}]);
 });
 
-import {activities,validActivity} from "../src/library";
+import {activities,validActivity,matchesExercise} from "../src/library";
 import {personal} from "../src/Results";
 it("Каталог без дублей, единицы и перенос старого профиля",()=>{
-  expect(new Set(activities.map(a=>a.name)).size).toBe(173);
+  expect(new Set(activities.map(a=>a.name)).size).toBe(activities.length);
   expect(validActivity("Тяга саней","м")).toBe(true);
   expect(validActivity("Отжимания","м")).toBe(false);
   expect(validActivity("Новый вид","кредит")).toBe(false);
@@ -311,4 +311,22 @@ it("Рабочий вес остаётся в личных данных",()=>{
   expect(personal(saved)[0].kg).toBe(12.5);
   expect(csv(saved)).toContain("12.5 кг");
   expect(JSON.stringify(snapshot(saved))).not.toContain("12.5");
+});
+
+it("Блин · поиск, ручной план и обмен с клубом",()=>{
+  const plates=activities.filter(a=>a.category==="Блин");
+  expect(plates).toHaveLength(18);
+  for(const [query,name] of [
+    ["приседания с блином","Присед с блином"],
+    ["вращения вокруг оси","Вращение блина вокруг своей оси"],
+    ["толЧок блина перед собой","Толчок блина перед собой"],
+    ["вращения корпуса","Повороты с блином"],
+  ])expect(plates.find(a=>matchesExercise(a.name,a.category,query))?.name).toBe(name);
+  const s=fresh();
+  const added=manual.filter(e=>e.gear==="Блин");
+  expect(added).toHaveLength(16);
+  const w=start(s,added,false);
+  for(const b of w.blocks)b.sets[0].done=true;
+  s.sessions.push(w);
+  expect(snapshot(parse(s))[0].blocks.map(b=>b.name)).toEqual(added.map(e=>e.name));
 });

@@ -1,4 +1,4 @@
-import {normalize} from "./library";
+import {matchesExercise,library as catalog} from "./library";
 import { useState } from "react";
 import {
   Dumbbell,
@@ -381,7 +381,8 @@ export function Workouts() {
       : plan(s));
   const all = available(s);
   const [term,search]=useState("");
-  const extra=manual.filter(a=>!list.includes(a)&&normalize(a.name+" "+a.gear).includes(normalize(term)));
+  const extra=[...catalog.filter(a=>a.gear==="Блин"),...manual].filter(a=>
+    !list.some(b=>b.name===a.name)&&matchesExercise(a.name,a.gear,term));
   const [extraName,selectExtra]=useState("");
   const chosen=extra.find(a=>a.name===extraName)??extra[0];
   if (w) return <Active w={w} />;
@@ -461,7 +462,7 @@ export function Workouts() {
           })}
           <details className="compare">
             <summary>Добавить из расширенного каталога</summary>
-            <p>Для ручного выбора доступны и упражнения вне профиля. Проверь свой инвентарь. В автоплан они не попадают.</p>
+            <p>Для ручного выбора доступны и упражнения вне профиля. Проверь свой инвентарь. Упражнения вне профиля в автоплан не попадают.</p>
             <input type="search" aria-label="Поиск для плана" value={term} onChange={e=>search(e.target.value)} placeholder="Название или группа"/>
             {chosen?<><select aria-label="Упражнение для плана" value={chosen.name} onChange={e=>selectExtra(e.target.value)}>
               {extra.map(a=><option key={a.name}>{a.name}</option>)}

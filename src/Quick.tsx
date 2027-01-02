@@ -1,7 +1,7 @@
 import type {Member} from "./score";
 import {useState} from "react";
 import {Plus} from "lucide-react";
-import {activities,normalize,validName,unitsQuick,validActivity,unitOf} from "./library";
+import {activities,matchesExercise,normalize,validName,unitsQuick,validActivity,unitOf} from "./library";
 import {day,stamp,showDate,quickValues,sum,formatSets,type QuickEntry} from "./model";
 import {useApp,Modal} from "./ui";
 
@@ -17,7 +17,7 @@ export function Quick({shared,showToday,confirmed,status}:{
   const [search,query]=useState(""),[category,group]=useState("Все");
   const [own,custom]=useState(false),[title,rename]=useState(""),[unit,measure]=useState("повт.");
   const matches=choices.filter(a=>(category==="Все"||a.category===category)&&
-    normalize(search).split(" ").every(w=>normalize(a.name+" "+a.category).includes(w.replace(/(ия|ие|ые|ая|ья)$/u,""))));
+    matchesExercise(a.name,a.category,search));
   const selected=matches.find(a=>a.name===name)??matches[0];
   const item=own?{name:title.trim().replace(/\s+/g," "),unit}:selected??{name:"",unit:"повт."};
   const duplicate=own&&choices.find(a=>normalize(a.name)===normalize(item.name));
