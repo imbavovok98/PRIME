@@ -1257,3 +1257,24 @@ dialog details summary, section details summary {cursor:pointer}
 .activityKey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
 @media(max-width:850px){.yearGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
 @media(max-width:600px){.yearGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.monthGrid button{aspect-ratio:1}.programDays button{font-size:12px}}
+
+.careerCard{background:radial-gradient(ellipse at 100% 0%,#46572c,transparent 70%),#19231c}
+.careerCard .row{flex-wrap:wrap}
+.streakMedals{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.streakMedals>div{border-radius:14px;background:var(--raised);border:1px solid var(--border);text-align:center;padding:9px 0}
+.streakMedals .won{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.streakMedals small,.recordList small,.deviceCheck small,#duels article small{display:block}
+.recordList{max-height:420px;overflow:auto;scrollbar-width:thin}
+.recordList details{border-top:1px solid var(--border);padding:10px 0}
+.recordList summary strong{float:right;padding-left:8px;font-size:18px}
+.recordList details[open]>*+*{margin-top:8px}
+.matchResult{padding:10px 0}
+.matchResult strong{display:block;text-align:center;color:var(--accent);font-size:clamp(20px,5vw,36px);letter-spacing:-.03em}
+.matchResult .duo{gap:6px;margin:10px 0}
+.matchResult .duo>div{background:var(--panel);padding:10px}
+.matchResult .bar{margin:8px 0}
+.matchResult .duo>div+div .bar i{background:#799cff}
+.deviceCheck button,#duels article button{margin-top:12px;width:100%;border:1px solid var(--border)}
+.stepsPanel ol{padding-left:20px}
+.stepsPanel li+li{margin-top:10px}
+@media(prefers-reduced-motion:no-preference){.streakMedals .won,.matchResult strong{animation:primePop .28s ease-out}}

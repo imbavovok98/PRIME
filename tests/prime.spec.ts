@@ -491,9 +491,22 @@ test("Клуб • дуэль и добровольный рейтинг",async(
     for(const p of [a,b])await p.locator("summary").filter({hasText:"Дуэли недели"}).click();
     await a.getByLabel("Соперник",{exact:true}).selectOption({label:"Бета"},{timeout:12000});
     await a.getByLabel("Упражнение дуэли",{exact:true}).selectOption("Отжимания");
+    await a.getByLabel("Срок дуэли",{exact:true}).selectOption({label:"Только сегодня"});
     await btn(a,"Вызвать на дуэль").click();
     await btn(b,"Принять вызов").click({timeout:12000});
     await expect(a.locator(".teamPage")).toContainText("17 : 0",{timeout:12000});
+    await expect(b.locator("#duels .matchResult")).toContainText("До лидерства ещё 18 повт.");
+    await expect(a.locator("#career .careerCard")).toContainText("22 XP");
+    await expect(b.locator("#records .recordList")).toContainText("Альфа");
+    await b.locator("#records").getByRole("button",{name:"Вся история"}).click();
+    await expect(b.locator("#records .recordList details")).toHaveCount(0);
+    await a.getByLabel("Делиться карьерой и рекордами").check();
+    await expect(b.locator("#records .recordList")).toContainText("Альфа",{timeout:15000});
+    await b.getByLabel("Вид рекорда").selectOption("volume");
+    await b.getByLabel("Найти рекорд").fill("отжим");
+    await expect(b.locator("#records summary strong")).toHaveText("17");
+    await a.getByLabel("Делиться карьерой и рекордами").uncheck();
+    await expect(b.locator("#records .recordList details")).toHaveCount(0,{timeout:15000});
     for(const p of [a,b])await p.locator("summary").filter({hasText:"Рейтинг за месяц"}).click();
     const ranks=b.locator("details").filter({hasText:"Рейтинг за месяц"});
     await expect(ranks).toContainText("Пока никто");
@@ -577,6 +590,7 @@ test("Шаги, комментарии, пьедестал и ответ с гл
     await expect(a.locator(".reply")).toHaveCount(0,{timeout:12000});
     await a.getByText("Подключить шаги",{exact:true}).click();
     await btn(a,"Разрешить передачу и создать ключ").click();
+    await expect(a.locator(".deviceCheck")).toContainText("Ключ подтверждён",{timeout:12000});
     const token=await a.getByLabel("Личный ключ шагов").inputValue();
     expect(token).toHaveLength(72);
     const date=await a.evaluate(()=>new Date().toLocaleDateString("sv-SE"));
@@ -587,6 +601,7 @@ test("Шаги, комментарии, пьедестал и ответ с гл
     const sport=b.locator("#steps .stepPerson").filter({hasText:"Спорт"});
     await expect(sport.locator("strong")).toHaveText(/6\s?100/,{timeout:15000});
     await expect(sport).toContainText("Health Connect");
+    await expect(a.locator(".deviceCheck")).toContainText("Шаги за сегодня получены",{timeout:15000});
     await btn(b,"Закрыть").click();
     await expect(b.locator(".chase")).toContainText("Спорт",{timeout:10000});
     await btn(b,"Ответить · Отжимания").click();

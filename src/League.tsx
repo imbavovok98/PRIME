@@ -1,7 +1,7 @@
 import {activities} from "./library";
-import {duelScore} from "./score";
+import {matchScore} from "./competition";
 import {useState} from "react";
-import {day,id} from "./model";
+import {day,id,shift,showDate} from "./model";
 import {monday,type Extras,type Challenge,type ranking} from "./score";
 import {Bar} from "./ui";
 
@@ -10,10 +10,13 @@ export function League({board,me,prefs,change}:{
   board:Board;me:string;prefs:Extras;change:(v:Extras)=>void
 }){
   const [exercise,selectExercise]=useState("");
-  const unit=activities.find(a=>a.name===exercise)?.unit??"подх.";
+  const [term,termChange]=useState("week");
+  const unit=exercise==="$steps"?"шаг.":activities.find(a=>a.name===exercise)?.unit??"подх.";
   const [to,pick]=useState(""),[goal,set]=useState("10");
   const [span,select]=useState<"current"|"all">("current");
-  const week=monday(day()),month=day().slice(0,7);
+  const today=day(),week=monday(today),month=today.slice(0,7),sunday=shift(week,6);
+  const ends=Array.from({length:7},(_,i)=>shift(today,i)).filter(d=>d<=sunday);
+  const end=ends.includes(term)?term:sunday;
   const others=board.filter(m=>m.nick!==me);
   const leaders=board.flatMap(m=>{
     const t=m.extras?.totals;
@@ -26,17 +29,29 @@ export function League({board,me,prefs,change}:{
     const opponent=board.find(m=>m.nick===c.to);
     const accepted=opponent?.extras?.accepted===c.id;
     const outgoing=from.nick===me;
-    const x=duelScore(from,c.exercise),y=opponent?duelScore(opponent,c.exercise):0;
-    const diff=x-y;
-    const measure=activities.find(a=>a.name===c.exercise)?.unit??"подх.";
+    const x=matchScore(from,c,today),y=opponent?matchScore(opponent,c,today):null;
+    const measure=c.steps?"шаг.":activities.find(a=>a.name===c.exercise)?.unit??"подх.";
+    const first=c.start??week,last=c.end??sunday,closed=today>last;
+    const diff=x!==null&&y!==null?x-y:null;
+    const mine=outgoing?x:y,theirs=outgoing?y:x;
+    const result=diff===null?"Нет данных для сравнения":diff===0?(closed?"Ничья":"Поровну"):
+      (closed?"Победитель · ":"Лидирует ")+(diff>0?from.nick:c.to);
     return <article className="compare" key={from.nick+c.id}>
       <b>{from.nick} против {c.to}</b>
-      <small>{c.exercise??"Все подходы"} · цель {c.target} {measure} за неделю</small>
-      {accepted?<><strong>{x} : {y}</strong>
-        <small>{diff===0?"Поровну":"Лидирует "+(diff>0?from.nick:c.to)} · {Math.max(x,y)>=c.target?"Цель достигнута":"Идёт дуэль"}</small></>:
-        <small>{!opponent?"Соперник вышел":outgoing?"Ждём ответа":"Тебя вызывают на дуэль"}</small>}
+      <small>{c.steps?"Шаги":c.exercise??"Все подходы"} · цель {c.target} {measure} · {first===last?showDate(last):showDate(first)+" — "+showDate(last)}</small>
+      {accepted?<div className="matchResult">
+        <strong>{x??"—"} : {y??"—"}</strong>
+        <div className="duo">{[from,opponent!].map((p,i)=>{
+          const n=i?y:x;
+          return <div key={p.nick}><b>{p.nick}</b><Bar n={n??0} max={c.target}/>
+            <small>{n===null?"Нет данных":n>=c.target?"Цель достигнута":"Осталось "+(c.target-n)+" "+measure}</small></div>;
+        })}</div>
+        <b>{result}</b>
+        {!closed&&mine!==null&&theirs!==null&&<small>{mine>theirs?"Ты впереди на "+(mine-theirs):"До лидерства ещё "+(theirs-mine+1)} {measure}</small>}
+        {closed&&<small>Итог по последней синхронизации</small>}
+      </div>:<small>{!opponent?"Соперник вышел":closed?"Время вышло":outgoing?"Ждём ответа":"Тебя вызывают на дуэль"}</small>}
       {outgoing?<button onClick={()=>change({...prefs,challenge:undefined})}>Снять вызов</button>:
-        <button onClick={()=>{
+        <button disabled={closed&&!accepted} onClick={()=>{
           if(!accepted&&incoming.some(m=>m.extras?.challenge?.id===prefs.accepted)&&!confirm("Заменить принятую дуэль?"))return;
           change({...prefs,accepted:accepted?undefined:c.id});
         }}>{accepted?"Выйти из дуэли":"Принять вызов"}</button>}
@@ -44,7 +59,7 @@ export function League({board,me,prefs,change}:{
   }
   const offer=prefs.challenge?.week===week?prefs.challenge:undefined;
   const incoming=board.filter(m=>m.nick!==me&&m.extras?.challenge?.to===me&&m.extras.challenge.week===week);
-  const pending=incoming.filter(m=>m.extras!.challenge!.id!==prefs.accepted).length;
+  const pending=incoming.filter(m=>m.extras!.challenge!.id!==prefs.accepted&&(m.extras!.challenge!.end??sunday)>=today).length;
   const mine=board.find(m=>m.nick===me);
   return <>
     <div className="compare">
@@ -56,22 +71,29 @@ export function League({board,me,prefs,change}:{
     <details id="duels">
       <summary>Дуэли недели{pending>0?" · Вызовов "+pending:""}</summary>
       <div className="stack">
-        <small>Считаем объём выбранного упражнения или число всех подходов с понедельника, включая сделанные до приглашения. Счёт общий для клуба и сбрасывается в понедельник. Можно отправить один вызов и принять один.</small>
+        <small>Выбери срок в пределах недели. Считаем все отметки за выбранные дни, включая сделанные до приглашения. Выигрывает больший результат к концу срока. Цель нужна для прогресса. В понедельник счёт сбрасывается. Можно отправить один вызов и принять один.</small>
         {board.map(m=>{
           const c=m.extras?.challenge;
           return c&&c.to===me&&c.week===week&&m.nick!==me?card(m,c):null;
         })}
         {mine&&offer?card(mine,offer):others.length?<form className="stack" onSubmit={e=>{
           e.preventDefault();
-          if(others.some(m=>m.nick===to))change({...prefs,challenge:{id:id(),week,to,target:Number(goal),exercise:exercise||undefined}});
+          if(others.some(m=>m.nick===to))change({...prefs,challenge:{id:id(),week,to,target:Number(goal),
+            ...(term==="week"?{}:{start:today,end}),
+            ...(exercise==="$steps"?{steps:true}:{exercise:exercise||undefined})}});
         }}>
           <label>Соперник<select aria-label="Соперник" required value={to} onChange={e=>pick(e.target.value)}>
             <option value="">Выбери товарища</option>
             {others.map(m=><option key={m.nick}>{m.nick}</option>)}
           </select></label>
           <label>Упражнение дуэли<select aria-label="Упражнение дуэли" value={exercise} onChange={e=>selectExercise(e.target.value)}>
-            <option value="">Все подходы</option>
+            <option value="">Все подходы</option><option value="$steps">Шаги</option>
             {[...activities].sort((a,b)=>a.name.localeCompare(b.name,"ru")).map(a=><option key={a.name} value={a.name}>{a.name} · {a.unit}</option>)}
+          </select></label>
+          {exercise==="$steps"&&<small>Считаются опубликованные суммы за дни дуэли из любых источников, включая ручной ввод. Без данных счёт не сравнивается.</small>}
+          <label>Срок дуэли<select aria-label="Срок дуэли" value={term} onChange={e=>termChange(e.target.value)}>
+            <option value="week">Вся неделя с понедельника</option>
+            {ends.map((d,i)=><option value={d} key={d}>{i?"С сегодняшнего дня по "+showDate(d):"Только сегодня"}</option>)}
           </select></label>
           <label>Цель, {unit}<input type="number" inputMode="numeric" min="1" max="1000000" required value={goal} onChange={e=>set(e.target.value)}/></label>
           <button disabled={!to}>Вызвать на дуэль</button>

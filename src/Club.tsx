@@ -1,3 +1,5 @@
+import {CareerPanel} from "./CareerPanel";
+import {career,recordAlerts} from "./competition";
 import {Championship} from "./Championship";
 import {monthlyTotals} from "./score";
 import {Season,Missions,Thread,Chase} from "./Season";
@@ -60,6 +62,8 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   const adminToken=user?.token;
   const manage=useCallback<Parameters<typeof Management>[0]["request"]>(
     cmd=>call("sync",cmd,adminToken),[adminToken]);
+  const checkDevice=useCallback(async(device:string)=>
+    (await call<{ready:boolean}>("sync",{device},adminToken)).ready,[adminToken]);
   const [expired,expire]=useState(false);
   useEffect(()=>{expire(false)},[adminToken]);
   useEffect(()=>{
@@ -84,15 +88,18 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         const current=await read();
         if(stopped||!current||current.revision!==s.revision)return;
         const rows=snapshot(current);
+        const historyRows=prefs.shareCareer||prefs.entered||prefs.totals?personal(current):[];
+        const achievements=prefs.shareCareer?career(historyRows,today):undefined;
         const extras:Extras={
+          career:achievements?{...achievements,records:achievements.records.slice(0,300)}:undefined,
           challenge,accepted:prefs.accepted,vote:prefs.vote,
           comments:prefs.comments?.filter(c=>c.date>=start&&c.date<=today),
           stepProof:prefs.stepProof,steps:prefs.stepProof?undefined:prefs.steps?.filter(x=>x.date>=start&&x.date<=today),
           reactions:prefs.reactions?.filter(r=>r.at>=Date.parse(start+"T00:00:00")-86400000),
-          seasons:prefs.entered?monthlyTotals(personal(current),prefs.entered,today):undefined,
-          totals:prefs.totals?activityStats(personal(current),today).totals:undefined
+          seasons:prefs.entered?monthlyTotals(historyRows,prefs.entered,today):undefined,
+          totals:prefs.totals?activityStats(historyRows,today).totals:undefined
         };
-        const payload={rows,...(challenge||extras.accepted||extras.seasons||extras.totals||extras.vote||extras.comments?.length||extras.stepProof||extras.steps?.length||extras.reactions?.length?{extras}:{})};
+        const payload={rows,...(extras.career||challenge||extras.accepted||extras.seasons||extras.totals||extras.vote||extras.comments?.length||extras.stepProof||extras.steps?.length||extras.reactions?.length?{extras}:{})};
         const data=JSON.stringify(payload);
         const result=await call<Member[]>("sync",data===sent?null:{...payload,version},token);
         if(stopped)return;
@@ -106,7 +113,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
         }catch{fail("Архив побед не сохранён на устройстве")}
         const last=previous.current;
         if(alerts&&last?.token===token){
-          const updates:string[]=[];
+          const updates=recordAlerts(ranking(last.members,today),ranking(result,today),me,today);
           const before=races(last.members,today);
           for(const [metric,results] of races(result,today)){
             const self=results.get(me),prior=before.get(metric);
@@ -169,7 +176,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   const banner=user?.alerts&&notice?<button className="clubLink" aria-live="polite" onClick={()=>announce("")}>{notice} · Скрыть</button>:null;
   return <>
     {visible&&user&&!expired&&<div className="teamNav wrap">
-      {[["race","Гонка"],["steps","Шаги"],["championship","Сезон"],["missions","Задания"],["season","Сравнение"],["hall","Зал славы"],["duels","Дуэли"],["roster","Состав"],["feed","Лента"],["management","Управление"]].map(([id,label])=>
+      {[["race","Гонка"],["career","Звания"],["records","Рекорды"],["steps","Шаги"],["championship","Сезон"],["missions","Задания"],["season","Сравнение"],["hall","Зал славы"],["duels","Дуэли"],["roster","Состав"],["feed","Лента"],["management","Управление"]].map(([id,label])=>
         <button key={id} onClick={()=>{
           const el=document.getElementById(id);
           if(el instanceof HTMLDetailsElement)el.open=true;
@@ -184,7 +191,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
     </button>}
     {visible&&<div className="teamPage stack">
       <section className="stack">
-      <div className="row"><h2>Клуб</h2><small>PRIME 3.3</small></div>
+      <div className="row"><h2>Клуб</h2><small>PRIME 3.4</small></div>
       <details><summary>Как начисляются очки</summary><p>{showDate(start)} — {showDate(shift(start,6))} · За день с подходами или отдельными упражнениями +1. За полностью выполненный и сохранённый план ещё +10 один раз в день, максимум трижды за неделю. При равенстве делим место.</p></details>
       {expired?<><p>{status}</p><button onClick={reset}>Вернуться ко входу</button></>:!user?<form className="stack" onSubmit={e=>{
         e.preventDefault();
@@ -210,14 +217,15 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           removed={nick=>{setMembers(ms=>ms.filter(m=>m.nick!==nick));filter("");info("Участник исключён")}}/>
         {banner}
         {user.alerts&&<details><summary>Уведомления сеанса · {alertsLog.length}</summary>
-          {alertsLog.length?alertsLog.map((x,i)=><p key={i}>{x}</p>):<p>Здесь появятся обгоны, вызовы и реакции.</p>}
+          {alertsLog.length?alertsLog.map((x,i)=><p key={i}>{x}</p>):<p>Здесь появятся обгоны, новые рекорды соперников, вызовы и реакции.</p>}
         </details>}
         <label className="inline"><input type="checkbox" checked={!!user.alerts} onChange={e=>update(user.prefs??{},e.target.checked)}/>Уведомления в открытом PRIME</label>
         </>}
       </section>
       {user&&!expired&&<>
+        <CareerPanel board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
         <div className="teamGrid">
-          <Steps key={user.token} board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
+          <Steps key={user.token} verify={checkDevice} board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
           <Missions mine={mine}/>
         </div>
         <Championship board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>

@@ -462,3 +462,46 @@ it("Тренер считает только сделанные подходы, 
   s.quick.shift();
   expect(suggestion(s,e).result.sets[0].kg).toBe(10);
 });
+
+import {book,career,matchScore,recordAlerts,title} from "../src/competition";
+describe("Карьера, рекорды и сроки дуэлей",()=>{
+  const today="2027-01-02",name="Отжимания";
+  const mark={name,unit:"повт.",date:today,count:1,total:20,best:20};
+  const row=(n:number,date=today)=>({date,at:1,complete:false,blocks:[{name,reps:[n]}]});
+  const alpha={nick:"А",rows:[row(10),row(10),row(13,"2027-01-01")]};
+  const beta={nick:"Б",rows:[row(13)]};
+  it("ограничивает опыт по дням и сохраняет лучшую серию после паузы",()=>{
+    const r=career([{...mark,count:25,total:500},{...mark,date:shift(today,-1)},{...mark,date:shift(today,-2)},{...mark,date:shift(today,1)}],today);
+    expect([r.chain,r.best,r.days,r.credit,title(r).xp]).toEqual([3,3,3,17,94]);
+    expect(title(career(Array.from({length:3},(_,i)=>({...mark,date:shift(today,-i),count:15})),today)).name).toBe("Атлет");
+    expect(career([{...mark,date:shift(today,-2)}],today).chain).toBe(0);
+  });
+  it("отделяет подход от суммы, включает ничьи и скрывает историю по умолчанию",()=>{
+    expect(book([alpha,beta],false,"best",today)[0].winners).toEqual(["А","Б"]);
+    expect(book([alpha,beta],false,"volume",today)[0].top).toBe(20);
+    expect(book([alpha,beta],true,"best",today)).toEqual([]);
+    const c=career([{...mark,date:"2026-03-01"},mark,mark],today);
+    expect(book([{...beta,extras:{career:c}}],true,"volume",today)[0].top).toBe(40);
+    expect(c.records[0]).toEqual({name,unit:"повт.",volume:40,best:20});
+  });
+  it("сообщает об обгоне рекорда один раз",()=>{
+    const after=[alpha,{...beta,rows:[row(14)]}];
+    expect(recordAlerts([alpha,beta],after,"А",today)).toHaveLength(1);
+    expect(recordAlerts(after,after,"А",today)).toEqual([]);
+  });
+  it("отбирает календарный период и сохраняет старые недельные вызовы",()=>{
+    const c={id:id(),week:monday(today),to:"Б",target:15};
+    const m=ranking([alpha],today)[0];
+    expect(matchScore(m,c,today)).toBe(3);
+    expect(matchScore(m,{...c,exercise:name},today)).toBe(33);
+    expect(matchScore(m,{...c,start:today,end:today,exercise:name},today)).toBe(20);
+    expect(matchScore(m,{...c,end:"2027-01-01",start:c.week},today)).toBe(1);
+  });
+  it("отличает отсутствие данных браслета от нулевого результата",()=>{
+    const c={id:id(),week:monday(today),to:"Б",target:10000,steps:true,start:today,end:today};
+    const m=ranking([alpha],today)[0];
+    expect(matchScore(m,c,today)).toBeNull();
+    const entry={date:today,count:0,source:"Health Connect" as const,updated:1};
+    expect(matchScore({...m,extras:{steps:[entry,{...entry,date:shift(today,-1),count:500}]}},c,today)).toBe(0);
+  });
+});

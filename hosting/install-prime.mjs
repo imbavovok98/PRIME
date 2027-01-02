@@ -13,6 +13,8 @@ const inputs=[
   "src/Progress.tsx",
   "src/Club.tsx",
   "src/League.tsx",
+  "src/CareerPanel.tsx",
+  "src/competition.ts",
   "src/Championship.tsx",
   "src/Program.tsx",
   "src/ActivityYear.tsx",

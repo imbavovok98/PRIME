@@ -2,12 +2,15 @@ import { day, shift, weekday, quickValues, type State } from "./model";
 import { activities, validActivity, unitOf } from "./library";
 
 export type Totals={days:number;sets:number};
-export type Challenge={id:string;week:string;to:string;target:number;exercise?:string};
+export type Challenge={id:string;week:string;to:string;target:number;exercise?:string;start?:string;end?:string;steps?:boolean};
 export type Reaction={to:string;at:number;emoji:"🔥"|"💪"|"👏"};
 export type CommentEntry={id:string;to:string;at:number;date:string;sent:number;text:string};
 export type StepDay={date:string;count:number;source:"Health Connect"|"Apple XML"|"Вручную";updated:number};
 export type SeasonTotal=Totals&{month:string};
+export type Mark={name:string;unit:string;best:number;volume:number};
+export type Career={days:number;credit:number;chain:number;best:number;records:Mark[]};
 export type Extras={
+  shareCareer?:boolean;career?:Career;
   entered?:string;
   seasons?:SeasonTotal[];
   steps?:StepDay[];stepProof?:string;

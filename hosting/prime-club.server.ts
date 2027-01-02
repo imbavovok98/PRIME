@@ -63,6 +63,15 @@ export async function handleClub(request:Request,action:'join'|'sync'|'leave') {
       return reply(409);
     }
     if(!/^[a-f0-9]{48}$/.test(token))return reply(401);
+    if(action==='sync'&&body&&typeof body==='object'&&'device' in body){
+      const proof=body.device;
+      if(typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof)||Object.keys(body).length!==1)return reply(400);
+      const actor=await hashToken(token),since=new Date(Date.now()-30*86400000).toISOString();
+      const match=await supabaseAdmin.from('prime_club_members').select('token_hash')
+        .filter('rows->0->extras->>stepProof','eq',proof).gt('seen',since).maybeSingle();
+      if(match.error)return reply(503);
+      return reply(200,{ready:match.data?.token_hash===actor});
+    }
     if(action==='sync'&&body&&typeof body==='object'&&'manage' in body){
       const actor=await hashToken(token),since=new Date(Date.now()-30*86400000).toISOString();
       const membership=await supabaseAdmin.from('prime_club_members').select('team_code')
