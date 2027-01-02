@@ -16,6 +16,7 @@ export function ProgramPanel({list,apply,reset,rest,alarm,adapt}:{
   const config={goal,days,templates:active?.templates??[]};
   const pending=!active||goal!==active.goal||days.join()!==active.days.join();
   const preview=programList(s,config,slot);
+  const scheduled=active?programList(s,active,index):undefined;
   const load=workload(s),start=shift(today,-index);
   async function store(program?:Program){
     if(await save(d=>{d.settings.program=program;d.settings.updated=Date.now()},program?"Программа сохранена":"Возвращён базовый план"))reset();
@@ -23,8 +24,8 @@ export function ProgramPanel({list,apply,reset,rest,alarm,adapt}:{
   return <section className="stack programPanel">
     <h2><CalendarDays/> Моя программа</h2>
     <b>{active?active.goal+" · "+active.days.map(n=>week[n]).join(", "):"Базовый план"}</b>
-    {active&&<small>Сегодня · {programList(s,active,index).title}{!active.days.includes(index)?" · в списке только разминка по желанию":""}</small>}
-    {active&&programList(s,active,index).missing.length>0&&<small>По профилю недоступны · {programList(s,active,index).missing.join(", ")}</small>}
+    {active&&scheduled&&<small>Сегодня · {scheduled.title}{!active.days.includes(index)?" · в списке только разминка по желанию":""}</small>}
+    {scheduled&&scheduled.missing.length>0&&<small>По профилю недоступны · {scheduled.missing.join(", ")}</small>}
     <details>
       <summary>Настроить программу</summary>
       <div className="stack">
@@ -56,6 +57,7 @@ export function ProgramPanel({list,apply,reset,rest,alarm,adapt}:{
       <small>ТРЕНЕР · ПОДХОДЫ ЗА 7 ДНЕЙ</small>
       <div className="row"><strong>{load.current}</strong><span>Предыдущие 7 дней · {load.previous}</span></div>
       <small>Сегодня · {load.today} подх. Включены тренировки и быстрые отметки.</small>
+      {load.previous>0&&load.current>load.previous&&adapt&&<small>Объём вырос. Автоматическую прибавку после лёгкой тренировки пропускаем.</small>}
       <p>{alarm?"Старт заблокирован по самочувствию.":!adapt?"Коррекция объёма выключена.":rest?"План заменён восстановительной разминкой.":load.today?"Повторные упражнения учитывают уже отмеченные вне плана подходы.":"Под каждым упражнением указано, как выбран объём."}</p>
     </div>
   </section>;

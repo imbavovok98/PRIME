@@ -423,3 +423,42 @@ it("Импорт шагов разделяет источники, повтор�
   expect(preserveSteps(rows,"wrong")).toEqual([]);
   expect(stepInput.safeParse({date:day(),steps:-1}).success).toBe(false);
 });
+
+import {monthlyTotals,monthKey,seasonRanks} from "../src/score";
+import {programList,workload,type Program} from "../src/training";
+import {weekday} from "../src/model";
+it("Переход месяца, ничья в зачёте и защита истории до вступления",()=>{
+  const results=monthlyTotals([
+    {date:"2026-12-28",count:50},{date:"2026-12-31",count:3},{date:"2026-12-31",count:1},
+    {date:"2027-01-01",count:7},{date:"2027-01-04",count:8}
+  ],"2026-12-30","2027-01-02");
+  expect(monthKey("2027-01-01",-1)).toBe("2026-12");
+  expect(results).toEqual([{month:"2026-12",days:1,sets:4},{month:"2027-01",days:1,sets:7}]);
+  const members=["А","Б","В"].map((nick,i)=>({nick,rows:[],extras:{seasons:i<2?results:[{month:"2026-12",days:1,sets:2}]}}));
+  expect(seasonRanks(members,"2026-12").map(r=>r.place)).toEqual([1,1,3]);
+  expect(seasonRanks(members,"2027-01")).toHaveLength(2);
+  expect(monthlyTotals([],"2020-03-01","2027-02-01")).toHaveLength(13);
+});
+it("Программа переносится в копии, соблюдает дни отдыха и исключает отсутствующий инвентарь",()=>{
+  const s=fresh(),index=weekday(day());
+  expect(parse(s).settings.program).toBeUndefined();
+  const program:Program={goal:"Сила",days:[index],templates:[{day:index,names:["Присед с блином","Приседание"]}]};
+  s.settings.program=program;
+  const saved=parse(JSON.parse(JSON.stringify(s)));
+  expect(plan(saved).map(e=>e.name)).toEqual(["Приседание"]);
+  expect(programList(saved,program,index).missing).toEqual(["Присед с блином"]);
+  expect(programList(saved,program,(index+1)%7).title).toBe("День отдыха");
+  expect(()=>parse({...s,settings:{...s.settings,program:{...program,days:[index,index]}}})).toThrow();
+});
+it("Тренер считает только сделанные подходы, учитывает границы недели и повторное упражнение",()=>{
+  const s=fresh(),e=available(s).find(a=>a.gear==="Гантели")!;
+  const w=start(s,[e],false);
+  w.finished=Date.now();w.difficulty=1;w.date=shift(day(),-1);
+  w.blocks[0].sets.forEach(t=>{t.done=true;t.kg=10;t.reps=12});
+  s.sessions.push(w);
+  s.quick=[0,-6,-7,-13,-14].map(n=>({...stamp(),name:e.name,unit:e.unit,date:shift(day(),n),count:1,reps:5}));
+  expect(workload(s)).toEqual({today:1,previous:2,current:w.blocks[0].sets.length+2});
+  expect(suggestion(s,e).reason).toContain("вне плана");
+  s.quick.shift();
+  expect(suggestion(s,e).result.sets[0].kg).toBe(10);
+});

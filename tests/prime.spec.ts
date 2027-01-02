@@ -562,6 +562,9 @@ test("Шаги, комментарии, пьедестал и ответ с гл
     await set(b,"Код приглашения",code);
     await btn(b,"Вступить и делиться").click();
     await expect(b.locator(".podium")).toContainText("Спорт");
+    await a.getByLabel("Участвовать в сезонах").check();
+    await expect(b.locator("#championship .line")).toContainText("Спорт",{timeout:15000});
+    await expect(b.locator("#championship .line")).toContainText("1 дн. · 1 подх.");
     await expect(b.locator(".duelChart .bars")).toHaveCount(7);
     await b.locator(".thread summary").first().click();
     await b.getByLabel("Текст комментария").fill("Догоню!");
@@ -591,4 +594,29 @@ test("Шаги, комментарии, пьедестал и ответ с гл
     await btn(a,"Отключить и убрать шаги").click();
     await expect.poll(()=>send(token,6200)).toBe(401);
   }finally{await b.close()}
+});
+
+test("Программа, сохранённый день и календарь выполненных подходов",async({page:p})=>{
+  await setup(p);
+  await btn(p,"Отметить упражнение").click();
+  await set(p,"За подход, повт.","13");
+  await btn(p,"Выполнено · 13 повт.").click();
+  await expect(p.locator(".extras")).toContainText("13 повт.");
+  await tab(p,"Тренировки");
+  await p.getByText("Настроить программу",{exact:true}).click();
+  await p.getByLabel("Цель программы").selectOption("Выносливость");
+  await btn(p,"Сохранить программу").click();
+  await expect(btn(p,"Сохранить программу")).toBeDisabled();
+  await p.getByLabel("Просмотр дня").selectOption("0");
+  await btn(p,"Взять этот список на сегодня").click();
+  await btn(p,"Закрепить список · Пн").click();
+  await expect(btn(p,"Вернуть автоподбор на Пн")).toBeVisible();
+  await p.reload();
+  await tab(p,"Тренировки");
+  await expect(p.locator(".programPanel")).toContainText("Выносливость · Пн, Ср, Пт");
+  await tab(p,"Прогресс");
+  await expect(p.locator(".activityYear")).toContainText("1 подх. · 13 повт.");
+  await expect(p.locator(".monthGrid button[data-volume='1']")).toHaveCount(1);
+  await p.getByLabel("Год активности").selectOption({index:1});
+  await expect(p.locator(".activityYear")).toContainText("Активных дней · 0");
 });

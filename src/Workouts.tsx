@@ -377,7 +377,8 @@ export function Workouts() {
   const [adapt, set] = useState(true),
     [filter, group] = useState("Все"),
     [custom, edit] = useState<Exercise[]>();
-  const list = adapt && r.rank === 2
+  const locked=adapt&&r.rank===2;
+  const list = locked
       ? [exercise("Круги кистями")!, exercise("Повороты корпуса")!]
       : custom ?? plan(s);
   const all = available(s);
@@ -441,6 +442,7 @@ export function Workouts() {
                 </button>
                 <button
                   className="plain"
+                  disabled={locked}
                   aria-label={"Заменить " + e.name}
                   onClick={() =>
                     open(
@@ -457,6 +459,7 @@ export function Workouts() {
                 </button>
                 <button
                   className="plain"
+                  disabled={locked}
                   aria-label={"Убрать " + e.name}
                   onClick={() => edit(list.filter((_, j) => i !== j))}
                 >
@@ -473,7 +476,7 @@ export function Workouts() {
             {chosen?<><select aria-label="Упражнение для плана" value={chosen.name} onChange={e=>selectExtra(e.target.value)}>
               {extra.map(a=><option key={a.name}>{a.name}</option>)}
             </select>
-            <button disabled={list.length>=50} onClick={()=>{add(chosen);search("");selectExtra("")}}>В план · {chosen.name}</button></>:<small>Нет совпадений среди доступных упражнений.</small>}
+            <button disabled={locked||list.length>=50} onClick={()=>{add(chosen);search("");selectExtra("")}}>В план · {chosen.name}</button></>:<small>Нет совпадений среди доступных упражнений.</small>}
           </details>
           {custom && (
             <button onClick={() => edit(undefined)}>Вернуть план</button>
@@ -548,7 +551,7 @@ export function Workouts() {
                   <Info
                     e={e}
                     choose={
-                      list.includes(e) || list.length >= 50 ? undefined : add
+                      locked || list.includes(e) || list.length >= 50 ? undefined : add
                     }
                   />,
                 )

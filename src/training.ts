@@ -113,6 +113,7 @@ export function suggestion(s: State, e: Exercise, adapt = true) {
   let reason = previous
     ? "Сохраняем результат последнего подхода"
     : "Стартовый объём. Выберите комфортный вес.";
+  const load=adapt&&last?workload(s):undefined;
   const complete = block && block.sets.length === done.length && !block.skip;
   if (adapt) {
     if (r.rank === 2) {
@@ -136,6 +137,10 @@ export function suggestion(s: State, e: Exercise, adapt = true) {
       const n=s.quick.filter(q=>q.date===day()&&q.name===e.name).reduce((a,q)=>a+q.count,0);
       count=Math.max(1,count-n);
       reason="Сегодня уже отмечено вне плана: "+n+" подх. Оставлен минимум один, можно пропустить.";
+    } else if(complete&&last.date<day()&&last.difficulty!<=2&&e.level>0&&
+      !["Разминка","Мобильность"].includes(e.gear)&&last.date>=shift(day(),-14)&&
+      load&&load.previous>0&&load.current>load.previous){
+      reason="За 7 дней уже больше подходов, чем за предыдущие 7. Оставляем прошлый объём.";
     } else if (
       complete &&
       last.difficulty! <= 2 &&
