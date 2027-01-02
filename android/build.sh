@@ -7,7 +7,7 @@ jar="$sdk/platforms/android-35/android.jar"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/classes"
-javac --release 11 -classpath "$jar" -d "$tmp/classes" MainActivity.java
+javac --release 11 -classpath "$jar" -d "$tmp/classes" MainActivity.java SyncJob.java
 "$tools/aapt2" link -I "$jar" --manifest AndroidManifest.xml -o "$tmp/base.apk"
 "$tools/d8" --min-api 34 --lib "$jar" --output "$tmp" "$tmp"/classes/app/primeteam/steps/*.class
 (cd "$tmp" && zip -q base.apk classes.dex)

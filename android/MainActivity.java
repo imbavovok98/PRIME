@@ -18,7 +18,7 @@ public class MainActivity extends Activity {
   private SharedPreferences prefs;
   private LinearLayout box;
   private EditText code;
-  private TextView status,count;
+  private TextView status,count,background;
   private boolean busy;
   private int generation;
   private final Handler timer=new Handler(Looper.getMainLooper());
@@ -41,8 +41,8 @@ public class MainActivity extends Activity {
     ScrollView sc=new ScrollView(this);box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);
     sc.setBackgroundColor(0xff111416);sc.addView(box);setContentView(sc);
     box.setPadding(46,125,46,130);
-    line("PRIME   /   ШАГИ",22,0xffd2f83f);
-    line("Берём только сумму шагов за сегодня из Health Connect. После подключения отправляем дату и сумму в твой клуб PRIME при открытии и каждые 5 минут на экране. Участники увидят итог. Код хранится на этом телефоне. Отключить публикацию и удалить итог можно в «Команда → Шаги».",15,0xffdce1df);
+    line("PRIME 3.3   /   ШАГИ",22,0xffd2f83f);
+    line("Берём только сумму шагов за сегодня из Health Connect. После подключения отправляем дату и сумму в твой клуб PRIME при открытии и каждые 5 минут на экране. По твоему выбору Android также запускает фоновую передачу при наличии сети. Участники увидят итог. Код хранится на этом телефоне. Отключить публикацию и удалить итог можно в «Команда → Шаги».",15,0xffdce1df);
     if(Intent.ACTION_VIEW_PERMISSION_USAGE.equals(getIntent().getAction()))return;
     count=line("—",40,0xffffffff);
     status=line("В PRIME открой «Команда → Шаги» и скопируй ключ.",16,0xffd2f83f);
@@ -59,12 +59,22 @@ public class MainActivity extends Activity {
       }
       if(allowed())read();else requestPermissions(new String[]{READ},1);
     });
+    background=line("",15,0xffdce1df);
+    button("Включить фоновую отправку",v->{
+      if(!paired()||!allowed()){status.setText("Сначала подключи ключ и разреши чтение шагов.");return;}
+      if(SyncJob.allowed(this)){enable();return;}
+      try{
+        getPackageManager().getPermissionInfo(SyncJob.BG,0);
+        requestPermissions(new String[]{SyncJob.BG},2);
+      }catch(Exception e){background.setText("Фоновое чтение недоступно. Обнови Health Connect или открывай модуль вручную.");}
+    });
+    button("Отключить фон",v->{SyncJob.stop(this);refresh();});
     button("Разрешения Health Connect",v->{
       try{startActivity(new Intent("android.health.connect.action.HEALTH_HOME_SETTINGS"));}
       catch(Exception e){status.setText("Открой Health Connect через настройки телефона.");}
     });
     button("Забыть ключ на телефоне",v->{
-      generation++;busy=false;prefs.edit().clear().apply();code.setVisibility(View.VISIBLE);
+      SyncJob.stop(this);generation++;busy=false;prefs.edit().clear().apply();code.setVisibility(View.VISIBLE);
       count.setText("—");status.setText("Автоотправка остановлена. Отзови ключ в PRIME.");
     });
   }
@@ -72,11 +82,25 @@ public class MainActivity extends Activity {
     super.onResume();
     if(code==null)return;
     if(paired()&&!allowed())status.setText("Нужен доступ к шагам. Нажми «Подключить».");
-    timer.post(repeat);
+    refresh();timer.post(repeat);
+  }
+  private void enable(){
+    if(!SyncJob.schedule(this)){background.setText("Android не запланировал задачу. Проверь разрешения.");return;}
+    refresh();
+  }
+  private void refresh(){
+    if(background==null)return;
+    String last=prefs.getString("last","");
+    background.setText((!prefs.getBoolean("auto",false)?"Фон выключен":!SyncJob.allowed(this)?"Фон приостановлен. Проверь разрешения.":"Фон включён · ориентир 30 мин. Android может задерживать передачу.")+(last.isEmpty()?"":"\nПоследний запуск · "+last));
   }
   @Override public void onPause(){timer.removeCallbacks(repeat);super.onPause();}
   @Override public void onRequestPermissionsResult(int n,String[] p,int[] r){
     super.onRequestPermissionsResult(n,p,r);
+    if(n==2){
+      if(SyncJob.allowed(this)&&paired())enable();
+      else background.setText("Фоновое чтение не разрешено. Можно передавать при открытии.");
+      return;
+    }
     if(!allowed())status.setText("Чтение шагов не разрешено.");
     else if(!busy&&paired())read();
   }
@@ -107,7 +131,7 @@ public class MainActivity extends Activity {
       });
     }catch(Exception e){busy=false;status.setText("Нужен доступный Health Connect на Android 14+.");}
   }
-  private String send(String key,LocalDate date,long n){
+  static String send(String key,LocalDate date,long n){
     HttpURLConnection conn=null;
     try{
       conn=(HttpURLConnection)new URL("https://prime-team-training.lovable.app/api/prime-club/sync").openConnection();
