@@ -59,7 +59,7 @@ export function League({board,me,prefs,change}:{
           e.preventDefault();
           if(others.some(m=>m.nick===to))change({...prefs,challenge:{id:id(),week,to,target:Number(goal)}});
         }}>
-          <label>Соперник<select required value={to} onChange={e=>pick(e.target.value)}>
+          <label>Соперник<select aria-label="Соперник" required value={to} onChange={e=>pick(e.target.value)}>
             <option value="">Выбери товарища</option>
             {others.map(m=><option key={m.nick}>{m.nick}</option>)}
           </select></label>
