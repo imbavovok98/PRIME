@@ -1,3 +1,5 @@
+import {Championship} from "./Championship";
+import {monthlyTotals} from "./score";
 import {Season,Missions,Thread,Chase} from "./Season";
 import {Steps} from "./Steps";
 import {mergeWins,type Win} from "./score";
@@ -87,9 +89,10 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           comments:prefs.comments?.filter(c=>c.date>=start&&c.date<=today),
           stepProof:prefs.stepProof,steps:prefs.stepProof?undefined:prefs.steps?.filter(x=>x.date>=start&&x.date<=today),
           reactions:prefs.reactions?.filter(r=>r.at>=Date.parse(start+"T00:00:00")-86400000),
+          seasons:prefs.entered?monthlyTotals(personal(current),prefs.entered,today):undefined,
           totals:prefs.totals?activityStats(personal(current),today).totals:undefined
         };
-        const payload={rows,...(challenge||extras.accepted||extras.totals||extras.vote||extras.comments?.length||extras.stepProof||extras.steps?.length||extras.reactions?.length?{extras}:{})};
+        const payload={rows,...(challenge||extras.accepted||extras.seasons||extras.totals||extras.vote||extras.comments?.length||extras.stepProof||extras.steps?.length||extras.reactions?.length?{extras}:{})};
         const data=JSON.stringify(payload);
         const result=await call<Member[]>("sync",data===sent?null:{...payload,version},token);
         if(stopped)return;
@@ -166,7 +169,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
   const banner=user?.alerts&&notice?<button className="clubLink" aria-live="polite" onClick={()=>announce("")}>{notice} · Скрыть</button>:null;
   return <>
     {visible&&user&&!expired&&<div className="teamNav wrap">
-      {[["race","Гонка"],["steps","Шаги"],["missions","Задания"],["season","Сравнение"],["hall","Зал славы"],["duels","Дуэли"],["roster","Состав"],["feed","Лента"],["management","Управление"]].map(([id,label])=>
+      {[["race","Гонка"],["steps","Шаги"],["championship","Сезон"],["missions","Задания"],["season","Сравнение"],["hall","Зал славы"],["duels","Дуэли"],["roster","Состав"],["feed","Лента"],["management","Управление"]].map(([id,label])=>
         <button key={id} onClick={()=>{
           const el=document.getElementById(id);
           if(el instanceof HTMLDetailsElement)el.open=true;
@@ -181,7 +184,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
     </button>}
     {visible&&<div className="teamPage stack">
       <section className="stack">
-      <div className="row"><h2>Клуб</h2><small>PRIME 3.2</small></div>
+      <div className="row"><h2>Клуб</h2><small>PRIME 3.3</small></div>
       <details><summary>Как начисляются очки</summary><p>{showDate(start)} — {showDate(shift(start,6))} · За день с подходами или отдельными упражнениями +1. За полностью выполненный и сохранённый план ещё +10 один раз в день, максимум трижды за неделю. При равенстве делим место.</p></details>
       {expired?<><p>{status}</p><button onClick={reset}>Вернуться ко входу</button></>:!user?<form className="stack" onSubmit={e=>{
         e.preventDefault();
@@ -217,6 +220,7 @@ export function Club({showToday,visible,show}:{showToday:boolean;visible:boolean
           <Steps key={user.token} board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
           <Missions mine={mine}/>
         </div>
+        <Championship board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>
         <Season board={board} me={user.nick} history={history}/>
         <div className="teamGrid"><section className="stack">
         <League board={board} me={user.nick} prefs={user.prefs??{}} change={update}/>

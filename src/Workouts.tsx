@@ -1,3 +1,4 @@
+import {ProgramPanel} from "./Program";
 import {FocusFilter} from "./FocusFilter";
 import {exerciseFocus,type Focus} from "./library";
 import {matchesExercise,library as catalog} from "./library";
@@ -376,11 +377,9 @@ export function Workouts() {
   const [adapt, set] = useState(true),
     [filter, group] = useState("Все"),
     [custom, edit] = useState<Exercise[]>();
-  const list =
-    custom ??
-    (adapt && r.rank === 2
+  const list = adapt && r.rank === 2
       ? [exercise("Круги кистями")!, exercise("Повороты корпуса")!]
-      : plan(s));
+      : custom ?? plan(s);
   const all = available(s);
   const [term,search]=useState("");
   const [goal,chooseGoal]=useState<Focus|"">("");
@@ -397,6 +396,7 @@ export function Workouts() {
   return (
     <div className="columns">
       <div className="stack">
+        <ProgramPanel list={list} apply={edit} reset={()=>edit(undefined)} rest={adapt&&r.rank===2} alarm={!!r.alarm} adapt={adapt}/>
         <section className="stack">
           <h2>
             <Dumbbell />

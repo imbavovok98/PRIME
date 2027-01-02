@@ -30,5 +30,5 @@ export function Update(){
     }catch{set("Проверка недоступна")}
     finally{wait(false)}
   }
-  return <button className="version" disabled={busy} onClick={update} aria-label="Обновить PRIME"><RefreshCw size={14}/> PRIME 3.2 {message}</button>
+  return <button className="version" disabled={busy} onClick={update} aria-label="Обновить PRIME"><RefreshCw size={14}/> PRIME 3.3 {message}</button>
 }

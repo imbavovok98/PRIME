@@ -6,7 +6,10 @@ export type Challenge={id:string;week:string;to:string;target:number;exercise?:s
 export type Reaction={to:string;at:number;emoji:"🔥"|"💪"|"👏"};
 export type CommentEntry={id:string;to:string;at:number;date:string;sent:number;text:string};
 export type StepDay={date:string;count:number;source:"Health Connect"|"Apple XML"|"Вручную";updated:number};
+export type SeasonTotal=Totals&{month:string};
 export type Extras={
+  entered?:string;
+  seasons?:SeasonTotal[];
   steps?:StepDay[];stepProof?:string;
   comments?:CommentEntry[];
   vote?:string;
@@ -146,4 +149,30 @@ export function weekSeries(board:Member[],metric:string,today=day()){
     return new Map(board.map(m=>[m.nick,m.rows.filter(r=>r.date===date)
       .reduce((n,r)=>n+r.blocks.reduce((v,b)=>v+b.reps.length,0),0)]));
   });
+}
+
+export function monthKey(date:string,offset=0){
+  const [y,m]=date.split("-").map(Number);
+  const d=new Date(y,m-1+offset,1,12);
+  return day(d).slice(0,7);
+}
+export function monthlyTotals(rows:{date:string;count:number}[],entered:string,today=day()):SeasonTotal[]{
+  const buckets=new Map<string,Map<string,number>>();
+  for(let i=-12;i<=0;i++){
+    const month=monthKey(today,i);
+    if(month>=entered.slice(0,7))buckets.set(month,new Map());
+  }
+  for(const row of rows){
+    if(row.date<entered||row.date>today||row.count<1)continue;
+    const days=buckets.get(row.date.slice(0,7));
+    if(days)days.set(row.date,(days.get(row.date)??0)+row.count);
+  }
+  return [...buckets].map(([month,days])=>({month,days:days.size,sets:[...days.values()].reduce((a,b)=>a+b,0)}));
+}
+export function seasonRanks(board:Member[],month:string){
+  const scores=board.flatMap(m=>{
+    const entry=m.extras?.seasons?.find(t=>t.month===month);
+    return entry?[{nick:m.nick,...entry}]:[];
+  }).sort((a,b)=>b.days-a.days||b.sets-a.sets||a.nick.localeCompare(b.nick,"ru"));
+  return scores.map(m=>({...m,place:m.days?scores.findIndex(n=>n.days===m.days&&n.sets===m.sets)+1:0}));
 }

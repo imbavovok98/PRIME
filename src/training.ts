@@ -4,7 +4,7 @@ import {
   type Session,
   day,
   stamp,
-  shift,
+  shift,weekday,showDate,
 } from "./model";
 import { readiness } from "./engine";
 import { activities,library } from "./library";
@@ -35,7 +35,54 @@ export function alternatives(s: State, e: Exercise) {
         Number(a.muscle.split(",").some((m) => e.muscle.includes(m.trim()))),
     );
 }
+export type Program=NonNullable<State["settings"]["program"]>;
+export function workload(s:State,today=day()){
+  const counts=new Map<string,number>();
+  const add=(date:string,n:number)=>{if(n&&date<=today)counts.set(date,(counts.get(date)??0)+n)};
+  for(const w of s.sessions)add(w.date,w.blocks.reduce((v,b)=>v+b.sets.filter(t=>t.done).length,0));
+  for(const q of s.quick??[])add(q.date,q.count);
+  const recent=shift(today,-6),earlier=shift(today,-13);
+  let current=0,previous=0;
+  for(const [date,n] of counts)if(date>=recent)current+=n;else if(date>=earlier)previous+=n;
+  return {current,previous,today:counts.get(today)??0};
+}
+
+export function programList(s:State,config:Program,index:number){
+  const pool=available(s);
+  const warm=exercise("Круги плечами")!,end=exercise("Повороты корпуса")!;
+  const light=[warm,exercise("Круги кистями")!,end];
+  if(!config.days.includes(index))return {list:light,missing:[],title:"День отдыха"};
+  const template=config.templates.find(t=>t.day===index);
+  if(template){
+    const missing:string[]=[],list:Exercise[]=[];
+    for(const name of template.names){
+      const e=exercise(name);
+      if(!e||(e.level>0&&!pool.includes(e)))missing.push(name);else list.push(e);
+    }
+    return {list,missing,title:"Мой набор"};
+  }
+  if(config.goal==="Подвижность")return {list:light,missing:[],title:config.goal};
+  const candidates=pool.filter(e=>e.level<3&&!["Мобильность","Разминка","Ходьба"].includes(e.gear));
+  const strength=config.goal==="Сила";
+  const endurance=config.goal==="Выносливость";
+  const order=[...config.days].sort((a,b)=>a-b).indexOf(index);
+  const offset=order+s.sessions.filter(w=>w.finished&&w.date<shift(day(),-weekday(day()))).length;
+  const rotated=candidates.slice(offset%candidates.length).concat(candidates.slice(0,offset%candidates.length));
+  const recently=new Set((s.quick??[]).filter(q=>q.date===day()).map(q=>q.name));
+  const priority=(e:Exercise)=>Number(recently.has(e.name))*4+Number(strength&&e.gear==="Свой вес");
+  rotated.sort((a,b)=>priority(a)-priority(b));
+  const muscles=new Set<string>();
+  const distinct=rotated.filter(e=>{
+    const group=e.muscle.split(",")[0];
+    if(muscles.has(group))return false;
+    muscles.add(group);return true;
+  });
+  const core=[...new Set([...distinct,...rotated])].slice(0,endurance?2:3);
+  const list=endurance?[warm,exercise(s.profile.values.office?"Шаг на месте":"Быстрая ходьба")!,...core,end]:[warm,...core,end];
+  return {list,missing:[],title:config.goal};
+}
 export function plan(s: State) {
+  if(s.settings.program)return programList(s,s.settings.program,weekday(day())).list;
   const choices = available(s);
   const candidates = choices.filter(
     (e) =>
@@ -85,6 +132,10 @@ export function suggestion(s: State, e: Exercise, adapt = true) {
           : !complete
             ? "не все подходы завершены"
             : "было очень тяжело");
+    } else if (e.level>0&&s.quick?.some(q=>q.date===day()&&q.name===e.name)){
+      const n=s.quick.filter(q=>q.date===day()&&q.name===e.name).reduce((a,q)=>a+q.count,0);
+      count=Math.max(1,count-n);
+      reason="Сегодня уже отмечено вне плана: "+n+" подх. Оставлен минимум один, можно пропустить.";
     } else if (
       complete &&
       last.difficulty! <= 2 &&
@@ -105,6 +156,7 @@ export function suggestion(s: State, e: Exercise, adapt = true) {
     }
   }
   if(e.level===0&&r.rank===0)reason="Ручной выбор · проверь объём перед выполнением";
+  if(last&&previous)reason+=" · "+showDate(last.date)+", "+done.length+" подх., сложность "+last.difficulty+"/5";
   const result: Block = {
     name: e.name,
     rest: e.rest,

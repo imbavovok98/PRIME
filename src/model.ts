@@ -206,6 +206,12 @@ const data = z
     settings: meta.extend({
       theme: z.enum(["light", "dark", "system"]),
       stars: z.array(label),
+      program:z.object({
+        goal:z.enum(["Общая форма","Сила","Выносливость","Подвижность"]),
+        days:z.array(z.int().min(0).max(6)).min(1).max(7).refine(a=>new Set(a).size===a.length),
+        templates:z.array(z.object({day:z.int().min(0).max(6),names:z.array(label).min(1).max(50)}))
+          .max(7).refine(a=>new Set(a.map(t=>t.day)).size===a.length)
+      }).optional(),
       activeDays: z.int().min(1).max(7).optional(),
     }),
     schedule: meta.extend({ events: z.array(eventSchema) }),

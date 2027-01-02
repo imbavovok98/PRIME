@@ -1234,3 +1234,26 @@ dialog details summary, section details summary {cursor:pointer}
   .bars i{transition:height .25s ease-out}
   .place{animation:primeIn .25s ease-out}
 }
+
+.programPanel,.championship,.activityYear{min-width:0;overflow-wrap:anywhere}
+.programPanel :is(input,select),.activityYear input{width:100%;min-width:0}
+.programDays,.monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.programDays button{padding:10px 0;min-width:0;font-size:13px}
+.coachLoad,.seasonLead{padding:16px;border-radius:15px;background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 12%,var(--raised)),var(--raised))}
+.coachLoad strong,.seasonLead strong{display:block;font-size:25px;letter-spacing:-.03em;color:var(--accent)}
+.coachLoad p{font-size:14px;padding-top:8px}
+.activityYear>.row,.championship>.row{flex-wrap:wrap}
+.activityYear select,.teamPage .championship select{width:auto;max-width:100%;min-width:0}
+.yearGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.yearGrid small::first-letter{text-transform:uppercase}
+.monthGrid{margin-top:7px;gap:3px}
+.monthGrid button{border:0;min-width:0;min-height:0;padding:0;aspect-ratio:1.28;border-radius:4px;width:100%;height:auto}
+.activityYear [data-volume="0"]{background:var(--border)}
+.activityYear [data-volume="1"]{background:color-mix(in srgb,var(--accent) 35%,var(--border))}
+.activityYear [data-volume="2"]{background:color-mix(in srgb,var(--accent) 65%,var(--border))}
+.activityYear [data-volume="3"]{background:var(--accent)}
+.monthGrid button[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:0}
+.monthGrid button:disabled{opacity:.22}
+.activityKey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+@media(max-width:850px){.yearGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(max-width:600px){.yearGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.monthGrid button{aspect-ratio:1}.programDays button{font-size:12px}}

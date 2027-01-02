@@ -1,3 +1,4 @@
+import {ActivityYear} from "./ActivityYear";
 import {Records} from "./Results";
 import {Body,measures} from "./Body";
 import { useState } from "react";
@@ -135,6 +136,7 @@ export function Progress() {
           </button>
         ))}
       </div>
+      <ActivityYear/>
       <div className="columns">
         <div className="stack">
           <section>

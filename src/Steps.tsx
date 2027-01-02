@@ -40,8 +40,8 @@ export function Steps({board,me,prefs,change}:{board:Member[];me:string;prefs:Ex
       <div className="stack">
         <small>Клуб увидит дневные суммы, даты, источник и время обновления. Повторный импорт заменит итог дня. Шаги не добавляют очки за подходы.</small>
         <b>Android 14+ · Health Connect</b>
-        <small>Проверь, что у Health Connect есть шаги за сегодня. Вставь ключ в «PRIME Шаги». Данные отправляются при открытии модуля и каждые 5 минут на его экране.</small>
-        <a href="https://github.com/imbavovok98/PRIME/actions/runs/53293706949/artifacts/18462679586" target="_blank" rel="noreferrer">Тестовый APK в ZIP · нужен доступ к GitHub</a>
+        <small>Проверь, что у Health Connect есть шаги за сегодня. Вставь ключ в «PRIME Шаги». При открытии и каждые 5 минут на экране модуль передаст итог. Для работы в фоне нажми «Включить фоновую отправку» и выдай дополнительное разрешение. Ориентир — 30 минут. Android может задерживать задачу. Если фон недоступен, открывай модуль вручную.</small>
+        <a href="https://github.com/imbavovok98/PRIME/actions/runs/53295538242/artifacts/18464083375" target="_blank" rel="noreferrer">Тестовый APK 3.3 в ZIP · нужен доступ к GitHub</a>
         <button onClick={()=>{if(!(prefs.steps?.length||prefs.stepProof)||confirm("Заменить текущий источник и его итоги новым ключом?"))void connect().catch(()=>info("Не удалось создать ключ"))}}>{prefs.stepProof?"Заменить ключ":"Разрешить передачу и создать ключ"}</button>
         {key&&<><input aria-label="Личный ключ шагов" value={key} readOnly onFocus={e=>e.target.select()}/>
           <button onClick={()=>navigator.clipboard.writeText(key).then(()=>info("Ключ скопирован")).catch(()=>info("Выдели ключ и скопируй вручную"))}>Скопировать ключ шагов</button>

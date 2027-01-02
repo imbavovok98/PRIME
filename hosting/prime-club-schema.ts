@@ -14,6 +14,9 @@ export const entrySchema = z.strictObject({
 }).refine(r=>r.quick?!r.complete&&r.blocks.length===1:r.blocks.every(b=>!b.unit));
 const totals=z.strictObject({days:z.int().min(0).max(100000),sets:z.int().min(0).max(100000000)});
 const extras=z.strictObject({
+  seasons:z.array(z.strictObject({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),days:z.int().min(0).max(31),sets:z.int().min(0).max(100000000)})
+    .refine(s=>s.days<=s.sets&&Boolean(s.days)===Boolean(s.sets))).max(13)
+    .refine(a=>new Set(a.map(s=>s.month)).size===a.length).optional(),
   totals:z.strictObject({month:z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),current:totals,all:totals}).optional(),
   challenge:z.strictObject({id:z.uuid(),week:z.iso.date(),to:z.string().regex(/^[\p{L}\d _.-]{1,22}$/u),target:z.int().min(1).max(1000000),exercise:z.string().max(80).refine(n=>activities.some(a=>a.name===n)).optional()}).optional(),
   accepted:z.uuid().optional(),
